@@ -42,7 +42,7 @@ function state(): PDO {
 }
 function kv_get(string $k, ?string $def = null): ?string {
     $s = state()->prepare('SELECT v FROM kv WHERE k=?'); $s->execute([$k]);
-    $v = $s->fetchColumn(); return $v === false ? $def : $v;
+    $v = $s->fetchColumn(); $s->closeCursor(); return $v === false ? $def : $v;
 }
 function kv_set(string $k, string $v): void {
     state()->prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v')->execute([$k, $v]);

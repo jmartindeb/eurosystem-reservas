@@ -22,7 +22,7 @@ function id_desde_mensaje(array $m): ?int {
     if (!empty($m['conversationId'])) {
         $s = state()->prepare('SELECT id_reserva FROM conversaciones WHERE conv_id=?');
         $s->execute([$m['conversationId']]);
-        $v = $s->fetchColumn(); if ($v !== false) return (int)$v;
+        $v = $s->fetchColumn(); $s->closeCursor(); if ($v !== false) return (int)$v;
     }
     return null;
 }
@@ -47,7 +47,8 @@ foreach ($c['mailboxes'] as $mb) {
                 if (!$id) continue;
                 $imid = $m['internetMessageId'] ?? $m['id'];
                 $s = state()->prepare('SELECT 1 FROM correos WHERE imid=?'); $s->execute([$imid]);
-                if ($s->fetchColumn()) continue; // ya guardado desde otro buzón
+                $ya = $s->fetchColumn(); $s->closeCursor(); // cerrar la lectura: si no, SQLite no deja escribir luego (database is locked)
+                if ($ya) continue; // ya guardado desde otro buzón
 
                 [$code, $mime] = graph('GET', "/users/$u/messages/" . rawurlencode($m['id']) . '/$value');
                 if ($code !== 200) { logm("WARN no se pudo bajar MIME ($mb): HTTP $code"); continue; }
