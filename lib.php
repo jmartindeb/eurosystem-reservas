@@ -35,6 +35,9 @@ function state(): PDO {
     $pdo->exec('CREATE TABLE IF NOT EXISTS mensajes (imid TEXT PRIMARY KEY, id_reserva INTEGER, buzon TEXT, fecha TEXT,
         tipo TEXT, de TEXT, para TEXT, cc TEXT, asunto TEXT, adjuntos TEXT, cuerpo TEXT, cuerpo_tipo TEXT, archivo TEXT)');
     $pdo->exec('CREATE INDEX IF NOT EXISTS ix_mensajes_reserva ON mensajes(id_reserva, fecha)');
+    foreach (['web_eml TEXT', 'web_carpeta TEXT', 'publicado INTEGER DEFAULT 0'] as $col) {
+        try { $pdo->exec("ALTER TABLE mensajes ADD COLUMN $col"); } catch (PDOException $e) { /* ya existe */ }
+    }
     return $pdo;
 }
 function kv_get(string $k, ?string $def = null): ?string {
@@ -256,4 +259,53 @@ function item_drive(string $relPath): ?array {
     $user = rawurlencode(cfg()['drive_user']);
     [$code, $b] = graph('GET', "/users/$user/drive/root:/" . enc_path($relPath));
     return $code === 200 ? json_decode($b, true) : null;
+}
+
+/* ---------------- Publicación para Eurosystem (MySQL) ----------------
+ * La web de Eurosystem corre como otro usuario de Apache y no puede leer esta carpeta,
+ * así que los metadatos se copian a la base eurolatina_correos (tabla correo_reserva),
+ * que el usuario MySQL de Eurosystem puede leer (solo SELECT).
+ * La contraseña del usuario de escritura está en config_correos.php (600), generada en el servidor.
+ */
+function dbw(): PDO {
+    static $db = null;
+    if (!$db) {
+        $c = array_merge(['dbw_dsn' => 'mysql:host=localhost;dbname=eurolatina_correos;charset=utf8mb4',
+                          'dbw_user' => 'eurolatina_correos'], require __DIR__ . '/config_correos.php');
+        $db = new PDO($c['dbw_dsn'], $c['dbw_user'], $c['dbw_pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $db->exec("CREATE TABLE IF NOT EXISTS correo_reserva (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            imid_sha1 CHAR(40) NOT NULL UNIQUE,
+            id_reserva INT NOT NULL,
+            buzon VARCHAR(120), fecha DATETIME NULL, tipo CHAR(1),
+            de TEXT, para TEXT, cc TEXT, asunto TEXT, adjuntos TEXT,
+            cuerpo MEDIUMTEXT, cuerpo_tipo VARCHAR(10),
+            archivo TEXT, web_eml TEXT, web_carpeta TEXT,
+            KEY ix_reserva (id_reserva, fecha)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
+    return $db;
+}
+
+/** Copia a MySQL los mensajes aún no publicados (con enlaces de OneDrive). Devuelve cuántos. */
+function publicar_pendientes(int $max = 500): int {
+    $rows = state()->query("SELECT rowid AS rid, * FROM mensajes WHERE publicado = 0 LIMIT $max")->fetchAll(PDO::FETCH_ASSOC);
+    $ins = dbw()->prepare('INSERT INTO correo_reserva (imid_sha1,id_reserva,buzon,fecha,tipo,de,para,cc,asunto,adjuntos,cuerpo,cuerpo_tipo,archivo,web_eml,web_carpeta)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        ON DUPLICATE KEY UPDATE id_reserva=VALUES(id_reserva), archivo=VALUES(archivo), web_eml=VALUES(web_eml), web_carpeta=VALUES(web_carpeta)');
+    $n = 0;
+    foreach ($rows as $r) {
+        try {
+            $webEml = $r['web_eml'] ?: (item_drive($r['archivo'])['webUrl'] ?? null);
+            $webCar = $r['web_carpeta'] ?: (item_drive(dirname($r['archivo'], 2))['webUrl'] ?? null);
+            $fecha = $r['fecha'] ? gmdate('Y-m-d H:i:s', strtotime($r['fecha'])) : null; // UTC
+            $ins->execute([sha1($r['imid']), $r['id_reserva'], $r['buzon'], $fecha, $r['tipo'], $r['de'], $r['para'], $r['cc'],
+                           $r['asunto'], $r['adjuntos'], $r['cuerpo'], $r['cuerpo_tipo'], $r['archivo'], $webEml, $webCar]);
+            state()->prepare('UPDATE mensajes SET web_eml=?, web_carpeta=?, publicado=1 WHERE rowid=?')->execute([$webEml, $webCar, $r['rid']]);
+            $n++;
+        } catch (Throwable $e) {
+            logm('WARN publicar ' . $r['imid'] . ': ' . $e->getMessage());
+        }
+    }
+    return $n;
 }

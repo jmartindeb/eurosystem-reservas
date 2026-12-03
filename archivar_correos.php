@@ -78,3 +78,7 @@ foreach ($c['mailboxes'] as $mb) {
         logm("ERROR correos $mb: " . $e->getMessage());
     }
 }
+
+// Pasar a MySQL (pestaña Correos de Eurosystem) lo nuevo y lo que haya quedado pendiente
+try { $n = publicar_pendientes(); if ($n) logm("publicados $n correo(s) para Eurosystem"); }
+catch (Throwable $e) { logm('ERROR publicar: ' . $e->getMessage()); }

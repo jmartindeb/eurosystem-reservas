@@ -20,3 +20,4 @@ foreach ($pend as $p) {
     $hecho ? $ok++ : $no++;
 }
 logm("rellenar_mensajes: $ok completados, $no no encontrados, de " . count($pend));
+logm("rellenar_mensajes: publicados " . publicar_pendientes(5000) . " en MySQL");
