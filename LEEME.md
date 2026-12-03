@@ -4,8 +4,8 @@ Dos scripts PHP que se ejecutan con cron en el VPS (cuenta cPanel `eurolatina`):
 
 | Script | Cron | Qué hace |
 |---|---|---|
-| `crear_carpetas.php` | cada 2 min | Lee las reservas nuevas de `eurolatina_eurosystem.reserva` y crea `RESERVAS/<ID>/Correos` en el OneDrive de pvinueza |
-| `archivar_correos.php` | cada 5 min | Revisa los 5 buzones de operaciones, detecta `-E-<ID>-` / `-R-<ID>-` en el asunto y guarda el `.eml` completo (con adjuntos) en `RESERVAS/<ID>/Correos`. Si un correo no trae el ID pero pertenece a un hilo ya archivado, lo asocia a esa reserva. Los duplicados entre buzones se guardan una sola vez. |
+| `crear_carpetas.php` | cada 2 min | Lee las reservas nuevas de `eurolatina_eurosystem.reserva` y crea `RESERVAS/<ID>-AGENCIA` en el OneDrive de pvinueza |
+| `archivar_correos.php` | cada 5 min | Revisa los 5 buzones de operaciones, detecta `-E-<ID>-` / `-R-<ID>-` en el asunto y guarda el `.eml` completo (con adjuntos) en `RESERVAS/<ID>-AGENCIA`. Si un correo no trae el ID pero pertenece a un hilo ya archivado, lo asocia a esa reserva. Los duplicados entre buzones se guardan una sola vez. |
 
 ## Instalación
 1. Crear `/home/eurolatina/archivo-reservas/` (fuera de `public_html`) y subir `lib.php`, `crear_carpetas.php`, `archivar_correos.php`.

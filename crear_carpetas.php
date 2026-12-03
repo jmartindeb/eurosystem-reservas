@@ -1,6 +1,6 @@
 <?php
 // Cron: */2 * * * * php /home/eurolatina/archivo-reservas/crear_carpetas.php >/dev/null 2>&1
-// Crea RESERVAS/<ID>/Correos en el OneDrive de Pastora para cada reserva nueva de Eurosystem.
+// Crea RESERVAS/<ID>-AGENCIA en el OneDrive de Pastora para cada reserva nueva de Eurosystem.
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
 $lock = lock_or_exit('carpetas');

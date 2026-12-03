@@ -2,7 +2,7 @@
 // Cron: */5 * * * * php /home/eurolatina/archivo-reservas/archivar_correos.php >/dev/null 2>&1
 // Recorre los buzones de operaciones (todas las carpetas: Recibidos, Enviados, etc.),
 // detecta el ID de reserva en el asunto (-E-12345- / -R-12345-) y guarda el .eml completo
-// (con adjuntos) en RESERVAS/<ID>/Correos. Un mismo correo en varios buzones se guarda una vez.
+// (con adjuntos) suelto en la carpeta de la reserva (RESERVAS/<ID>-...). Un mismo correo en varios buzones se guarda una vez.
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
 $lock = lock_or_exit('correos');
@@ -53,7 +53,8 @@ foreach ($c['mailboxes'] as $mb) {
                 if ($code !== 200) { logm("WARN no se pudo bajar MIME ($mb): HTTP $code"); continue; }
 
                 $ruta = crear_carpeta_reserva($id); // usa la existente (ID-...) o la crea
-                $archivo = $ruta . '/' . $c['subfolder_mail'] . '/' . nombre_archivo($m, $id);
+                $sub = trim((string)($c['subfolder_mail'] ?? ''), '/');
+                $archivo = $ruta . '/' . ($sub !== '' ? "$sub/" : '') . nombre_archivo($m, $id);
                 subir_archivo($archivo, $mime);
                 try {
                     [$code, $b] = graph('GET', "/users/$u/messages/" . rawurlencode($m['id']) . '?$select=' . MSG_SELECT);

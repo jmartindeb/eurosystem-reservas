@@ -10,7 +10,7 @@ return [
     // OneDrive destino
     'drive_user'    => 'pvinueza@eurolatina.com.ec',
     'base_path'     => 'EUROLATINA/RESERVAS-COTIZACIONES/RESERVAS',
-    'subfolder_mail'=> 'Correos',
+    'subfolder_mail'=> '',   // '' = los .eml van sueltos en la carpeta de la reserva (decisión de Jorge, 2026-12-03)
 
     // Base de datos de Eurosystem (usuario de SOLO LECTURA recomendado)
     'db_dsn'        => 'mysql:host=localhost;dbname=eurolatina_eurosystem;charset=utf8mb4',

@@ -182,7 +182,8 @@ function carpeta_reserva(int $id): string {
 
 function crear_carpeta_reserva(int $id): string {
     $ruta = carpeta_reserva($id);
-    ensure_folder($ruta . '/' . cfg()['subfolder_mail']);
+    $sub = trim((string)(cfg()['subfolder_mail'] ?? ''), '/');
+    if ($sub !== '') ensure_folder($ruta . '/' . $sub);
     state()->prepare('INSERT OR IGNORE INTO carpetas(id_reserva, creada) VALUES(?, ?)')->execute([$id, date('c')]);
     return $ruta;
 }
