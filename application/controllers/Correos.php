@@ -74,8 +74,16 @@ class Correos extends CI_Controller
         echo '<h3>Este correo no está en tu buzón de Outlook</h3><p>Solo se puede abrir en Outlook web si te llegó a ti o lo enviaste tú'
             . ($correo !== '' ? ' (' . $e($correo) . ')' : '') . '. Puedes verlo de otra forma:</p><ul>';
         if ($m) echo '<li><a href="' . $e(site_url('correos?idReserva=' . (int) $m['id_reserva'] . '&ver=' . $id)) . '">Ver en Eurosystem</a></li>';
-        if ($m && $m['web_eml']) echo '<li><a href="' . $e($m['web_eml']) . '">Ver en OneDrive</a></li>';
+        if ($m && $m['web_eml']) echo '<li><a href="' . $e($this->urlOneDrive($m['web_eml'])) . '">Ver en OneDrive</a></li>';
         echo '</ul></body>';
+    }
+
+    /** Visor web de OneDrive (carpeta con el archivo): el enlace directo a un .msg/.eml lo descarga. */
+    private function urlOneDrive($web)
+    {
+        if (!preg_match('~^(https://[^/]+)(/personal/[^/]+)(/[^?#]*)~', $web, $p)) return $web;
+        $ruta = rawurldecode($p[2] . $p[3]);
+        return $p[1] . $p[2] . '/_layouts/15/onedrive.aspx?id=' . rawurlencode($ruta) . '&parent=' . rawurlencode(dirname($ruta));
     }
 
     /** Token de Graph (client credentials), guardado en application/cache hasta que caduque. */

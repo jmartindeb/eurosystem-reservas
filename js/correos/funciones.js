@@ -8,6 +8,17 @@ function abrirEnOutlook(id) {
     if (u) window.open(u, "_blank");
 }
 
+/** Enlace al visor web de OneDrive (carpeta con el archivo) en vez del enlace directo, que para
+ *  .msg/.eml hace que el navegador lo descargue. */
+function urlOneDrive(web) {
+    if (!web) return "";
+    var m = /^(https:\/\/[^\/]+)(\/personal\/[^\/]+)(\/[^?#]*)/.exec(web);
+    if (!m) return web;
+    var ruta = decodeURIComponent(m[2] + m[3]);
+    var padre = ruta.substring(0, ruta.lastIndexOf("/"));
+    return m[1] + m[2] + "/_layouts/15/onedrive.aspx?id=" + encodeURIComponent(ruta) + "&parent=" + encodeURIComponent(padre);
+}
+
 $(document).ready(function () {
     $(".correo-fila").click(function (ev) {
         var f = $(this), id = f.data("id");
@@ -24,7 +35,7 @@ $(document).ready(function () {
         $.each(adj, function (i, a) { $("<span class='adj'>").text(a).appendTo("#dcAdj"); });
         $("#dcAdjFila").toggle(adj.length > 0);
         $("#dcOutlook").attr("href", urlOutlook(id));
-        $("#dcDescargar").attr("href", f.data("eml") || "#").toggle(!!f.data("eml"));
+        $("#dcDescargar").attr("href", urlOneDrive(f.data("eml")) || "#").toggle(!!f.data("eml"));
         $("#marcoCorreo").attr("src", path + "index.php/correos/cuerpo?id=" + id);
         $("#detalleCorreo").show();
         if (ev.originalEvent) {
