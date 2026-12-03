@@ -27,10 +27,10 @@ $ciclo = gmdate('c');
 $nuevos = 0; $errores = 0; $vistos = 0; $listadoIncompleto = false;
 
 $ins = dbw()->prepare('INSERT INTO correo_reserva
-    (imid_sha1,id_reserva,buzon,fecha,tipo,de,para,cc,asunto,adjuntos,cuerpo,cuerpo_tipo,archivo,web_eml,web_carpeta,origen,item_id)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    (imid_sha1,id_reserva,buzon,fecha,tipo,de,para,cc,asunto,adjuntos,cuerpo,cuerpo_tipo,archivo,web_eml,web_carpeta,origen,item_id,imid)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     ON DUPLICATE KEY UPDATE fecha=IF(origen="onedrive",VALUES(fecha),fecha), tipo=IF(origen="onedrive",VALUES(tipo),tipo), de=IF(origen="onedrive",VALUES(de),de), para=IF(origen="onedrive",VALUES(para),para), cc=IF(origen="onedrive",VALUES(cc),cc), asunto=IF(origen="onedrive",VALUES(asunto),asunto), adjuntos=IF(origen="onedrive",VALUES(adjuntos),adjuntos), cuerpo=IF(origen="onedrive",VALUES(cuerpo),cuerpo), cuerpo_tipo=IF(origen="onedrive",VALUES(cuerpo_tipo),cuerpo_tipo), archivo=IF(origen="onedrive",VALUES(archivo),archivo),
-        item_id=COALESCE(item_id, VALUES(item_id)),
+        item_id=COALESCE(item_id, VALUES(item_id)), imid=COALESCE(imid, VALUES(imid)),
         web_eml=COALESCE(web_eml, VALUES(web_eml)), web_carpeta=COALESCE(web_carpeta, VALUES(web_carpeta))');
 
 function bajar(string $itemId): ?string {
@@ -103,7 +103,7 @@ function procesar(array $x, int $id, string $carpetaRuta): void {
         else $tipo = stripos($c['de'], '@eurolatina.com.ec') !== false ? 'E' : 'R';
         $ins->execute([$key, $id, 'onedrive', $c['fecha'] ? gmdate('Y-m-d H:i:s', strtotime($c['fecha'])) : null, $tipo,
                        $c['de'], $c['para'], $c['cc'], $c['asunto'], json_encode($c['adjuntos'], JSON_UNESCAPED_UNICODE),
-                       $c['cuerpo'], $c['cuerpo_tipo'], $ruta, $x['webUrl'] ?? null, $webCarpetas[$topRuta], 'onedrive', $x['id']]);
+                       $c['cuerpo'], $c['cuerpo_tipo'], $ruta, $x['webUrl'] ?? null, $webCarpetas[$topRuta], 'onedrive', $x['id'], $c['imid'] ?: null]);
         $upd->execute([$x['id'], $x['eTag'] ?? '', $id, $key, $ciclo]);
         $nuevos++;
     } catch (Throwable $e) {

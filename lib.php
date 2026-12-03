@@ -320,9 +320,11 @@ function dbw(): PDO {
             buzon VARCHAR(120), fecha DATETIME NULL, tipo CHAR(1),
             de TEXT, para TEXT, cc TEXT, asunto TEXT, adjuntos TEXT,
             cuerpo MEDIUMTEXT, cuerpo_tipo VARCHAR(10),
-            archivo TEXT, web_eml TEXT, web_carpeta TEXT,
+            archivo TEXT, web_eml TEXT, web_carpeta TEXT, imid VARCHAR(512) NULL,
             KEY ix_reserva (id_reserva, fecha)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        // Message-ID sin cifrar: Eurosystem lo usa para abrir el correo en Outlook web
+        try { $db->exec('ALTER TABLE correo_reserva ADD COLUMN imid VARCHAR(512) NULL'); } catch (PDOException $e) { /* ya existe */ }
     }
     return $db;
 }
@@ -330,17 +332,18 @@ function dbw(): PDO {
 /** Copia a MySQL los mensajes aún no publicados (con enlaces de OneDrive). Devuelve cuántos. */
 function publicar_pendientes(int $max = 500): int {
     $rows = state()->query("SELECT rowid AS rid, * FROM mensajes WHERE publicado = 0 LIMIT $max")->fetchAll(PDO::FETCH_ASSOC);
-    $ins = dbw()->prepare('INSERT INTO correo_reserva (imid_sha1,id_reserva,buzon,fecha,tipo,de,para,cc,asunto,adjuntos,cuerpo,cuerpo_tipo,archivo,web_eml,web_carpeta)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-        ON DUPLICATE KEY UPDATE id_reserva=VALUES(id_reserva), archivo=VALUES(archivo), web_eml=VALUES(web_eml), web_carpeta=VALUES(web_carpeta)');
+    $ins = dbw()->prepare('INSERT INTO correo_reserva (imid_sha1,id_reserva,buzon,fecha,tipo,de,para,cc,asunto,adjuntos,cuerpo,cuerpo_tipo,archivo,web_eml,web_carpeta,imid)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        ON DUPLICATE KEY UPDATE id_reserva=VALUES(id_reserva), archivo=VALUES(archivo), web_eml=VALUES(web_eml), web_carpeta=VALUES(web_carpeta), imid=VALUES(imid)');
     $n = 0;
     foreach ($rows as $r) {
         try {
             $webEml = $r['web_eml'] ?: (item_drive($r['archivo'])['webUrl'] ?? null);
-            $webCar = $r['web_carpeta'] ?: (item_drive(dirname($r['archivo'], 2))['webUrl'] ?? null);
+            $niveles = cfg()['subfolder_mail'] !== '' ? 2 : 1; // carpeta de la reserva (con o sin subcarpeta de correos)
+            $webCar = $r['web_carpeta'] ?: (item_drive(dirname($r['archivo'], $niveles))['webUrl'] ?? null);
             $fecha = $r['fecha'] ? gmdate('Y-m-d H:i:s', strtotime($r['fecha'])) : null; // UTC
             $ins->execute([sha1($r['imid']), $r['id_reserva'], $r['buzon'], $fecha, $r['tipo'], $r['de'], $r['para'], $r['cc'],
-                           $r['asunto'], $r['adjuntos'], $r['cuerpo'], $r['cuerpo_tipo'], $r['archivo'], $webEml, $webCar]);
+                           $r['asunto'], $r['adjuntos'], $r['cuerpo'], $r['cuerpo_tipo'], $r['archivo'], $webEml, $webCar, $r['imid']]);
             state()->prepare('UPDATE mensajes SET web_eml=?, web_carpeta=?, publicado=1 WHERE rowid=?')->execute([$webEml, $webCar, $r['rid']]);
             $n++;
         } catch (Throwable $e) {
