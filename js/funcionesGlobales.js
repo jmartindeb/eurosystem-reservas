@@ -45,6 +45,9 @@ $(document).ready(function () {
     $("#btnObservacion").click(function () {
         document.location = path + 'index.php/observacion?idReserva=' + $("#" + this.id).attr('reserva') + "&idObservacion=0";
     });
+    $("#btnCorreos").click(function () {
+        document.location = path + 'index.php/correos?idReserva=' + $("#" + this.id).attr('reserva');
+    });
     $("#btnSubCotizacion").click(function () {
         document.location = path + 'index.php/lineareserva/cotizacion?idReserva=' + $("#" + this.id).attr('reserva') + "&idLinea=0&numeroCotizacion=0";
     });
