@@ -52,7 +52,9 @@ class Outlookapi extends CI_Controller
         foreach (array('preferred_username', 'upn', 'email', 'unique_name') as $k) {
             if (!empty($claims[$k])) { $correo = strtolower(trim($claims[$k])); break; }
         }
-        $q = $this->db->query('SELECT id_usuario, nombre_usuario, iniciales_usuario FROM usuario WHERE LOWER(correo) = ? LIMIT 1', array($correo));
+        // Solo usuarios activos; si hay varios con el mismo correo, el más antiguo.
+        $q = $this->db->query('SELECT id_usuario, nombre_usuario, iniciales_usuario FROM usuario
+                               WHERE LOWER(correo) = ? AND estado = 1 ORDER BY id_usuario LIMIT 1', array($correo));
         $this->usuario = $q ? $q->row_array() : null;
         if (!$this->usuario && $this->config->item('outlook_require_usuario')) {
             log_message('error', 'Outlookapi: ' . $correo . ' no tiene usuario en Eurosystem');
