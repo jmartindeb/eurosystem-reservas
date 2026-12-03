@@ -1,0 +1,5 @@
+# Outlook en la web muestra el panel dentro de un iframe: no se puede prohibir el enmarcado aquí.
+<IfModule mod_headers.c>
+  Header always unset X-Frame-Options
+  Header always set X-Content-Type-Options "nosniff"
+</IfModule>
