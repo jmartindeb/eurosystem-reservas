@@ -26,7 +26,8 @@ $nuevos = 0; $errores = 0; $vistos = 0; $listadoIncompleto = false;
 $ins = dbw()->prepare('INSERT INTO correo_reserva
     (imid_sha1,id_reserva,buzon,fecha,tipo,de,para,cc,asunto,adjuntos,cuerpo,cuerpo_tipo,archivo,web_eml,web_carpeta,origen,item_id)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-    ON DUPLICATE KEY UPDATE item_id=COALESCE(item_id, VALUES(item_id)),
+    ON DUPLICATE KEY UPDATE fecha=IF(origen="onedrive",VALUES(fecha),fecha), tipo=IF(origen="onedrive",VALUES(tipo),tipo), de=IF(origen="onedrive",VALUES(de),de), para=IF(origen="onedrive",VALUES(para),para), cc=IF(origen="onedrive",VALUES(cc),cc), asunto=IF(origen="onedrive",VALUES(asunto),asunto), adjuntos=IF(origen="onedrive",VALUES(adjuntos),adjuntos), cuerpo=IF(origen="onedrive",VALUES(cuerpo),cuerpo), cuerpo_tipo=IF(origen="onedrive",VALUES(cuerpo_tipo),cuerpo_tipo), archivo=IF(origen="onedrive",VALUES(archivo),archivo),
+        item_id=COALESCE(item_id, VALUES(item_id)),
         web_eml=COALESCE(web_eml, VALUES(web_eml)), web_carpeta=COALESCE(web_carpeta, VALUES(web_carpeta))');
 
 function bajar(string $itemId): ?string {
