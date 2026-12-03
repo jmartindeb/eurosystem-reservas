@@ -78,6 +78,55 @@ class Correos extends CI_Controller
         echo '</ul></body>';
     }
 
+    /**
+     * «Abrir en la aplicación» de OneDrive: enlace odopen:// que el cliente de sincronización de OneDrive
+     * de Windows recibe y abre con la aplicación del PC (Outlook para .msg/.eml), sin descargar desde el navegador.
+     * Requiere OneDrive de escritorio con la cuenta de quien pulsa y acceso a la carpeta de la reserva.
+     */
+    public function app()
+    {
+        $id = (int) $this->input->get('id');
+        $q = $this->db->query('SELECT id_reserva, item_id, archivo FROM ' . self::TABLA . ' WHERE id = ?', array($id));
+        $m = $q ? $q->row_array() : null;
+        $correo = strtolower(trim((string) $this->session->userdata('correo')));
+        $cfgFile = APPPATH . 'config/graph.php';
+        $dest = null;
+        if ($m && $correo !== '' && is_file($cfgFile)) {
+            $c = include $cfgFile;
+            $tok = $this->tokenGraph($c);
+            $u = rawurlencode($c['drive_user']);
+            $item = !empty($m['item_id'])
+                ? "items/" . rawurlencode($m['item_id'])
+                : 'root:/' . implode('/', array_map('rawurlencode', explode('/', $m['archivo']))) . ':';
+            $f = $tok ? $this->graphGet($tok, "https://graph.microsoft.com/v1.0/users/$u/drive/$item?\$select=name,sharepointIds") : null;
+            $yo = $tok ? $this->graphGet($tok, 'https://graph.microsoft.com/v1.0/users/' . rawurlencode($correo) . '?$select=id,mail,userPrincipalName') : null;
+            if (!empty($f['sharepointIds']['listItemUniqueId']) && !empty($yo['id'])) {
+                $sp = $f['sharepointIds'];
+                $dest = 'odopen://openFile/?fileId=' . rawurlencode($sp['listItemUniqueId'])
+                    . '&siteId=' . rawurlencode('{' . $sp['siteId'] . '}')
+                    . '&webId=' . rawurlencode('{' . $sp['webId'] . '}')
+                    . '&listId=' . rawurlencode('{' . $sp['listId'] . '}')
+                    . '&userEmail=' . rawurlencode(!empty($yo['userPrincipalName']) ? $yo['userPrincipalName'] : $correo)
+                    . '&userId=' . rawurlencode($yo['id'])
+                    . '&webUrl=' . rawurlencode($sp['siteUrl'])
+                    . '&fileName=' . rawurlencode($f['name']);
+            }
+        }
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($dest ? array('url' => $dest) : array('error' => 'No se pudo preparar la apertura en la aplicación. Usa «Abrir en Outlook web» o «Ver».'));
+    }
+
+    private function graphGet($tok, $url)
+    {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, array(CURLOPT_HTTPHEADER => array('Authorization: Bearer ' . $tok),
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20));
+        $r = json_decode((string) curl_exec($ch), true);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        return $code === 200 ? $r : null;
+    }
+
     /** Visor web de OneDrive (carpeta con el archivo): el enlace directo a un .msg/.eml lo descarga. */
     private function urlOneDrive($web)
     {

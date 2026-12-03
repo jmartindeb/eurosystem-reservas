@@ -54,7 +54,7 @@ $tam = function ($b) { return $b >= 1048576 ? round($b / 1048576, 1) . ' MB' : m
 
     <div class="divTituloModulo">
         Correos archivados (<?php echo count($correos); ?>)
-        <span style="font-size:12px;font-weight:normal"> · al pulsar un correo se abre en Outlook web; «Ver» lo muestra aquí</span>
+        <span style="font-size:12px;font-weight:normal"> · al pulsar un correo se abre en la aplicación (Outlook) a través de OneDrive; «Ver» lo muestra aquí</span>
         <?php if ($carpeta): ?>
         <a style="float:right;font-size:13px" target="_blank" rel="noopener" href="<?php echo $e($carpeta); ?>">Abrir carpeta en OneDrive</a>
         <?php endif; ?>
@@ -91,6 +91,7 @@ $tam = function ($b) { return $b >= 1048576 ? round($b / 1048576, 1) . ' MB' : m
                 </table>
             </div>
 
+            <div id="dcAviso" style="display:none;margin:6px 0;padding:6px 10px;background:#fff6d6;border:1px solid #e6cf7a;font-size:13px"></div>
             <div id="detalleCorreo" style="display:none">
                 <div class="divTituloModulo" id="dcAsunto"></div>
                 <div class="correo-cab"><b>Fecha:</b> <span id="dcFecha"></span></div>
@@ -99,7 +100,8 @@ $tam = function ($b) { return $b >= 1048576 ? round($b / 1048576, 1) . ' MB' : m
                 <div class="correo-cab" id="dcCcFila"><b>CC:</b> <span id="dcCc"></span></div>
                 <div class="correo-cab" id="dcAdjFila"><b>Adjuntos:</b> <span id="dcAdj"></span></div>
                 <div class="correo-cab">
-                    <a id="dcOutlook" class="btn btn-primary btn-sm" href="#" target="_blank">Abrir en Outlook web</a>
+                    <a id="dcApp" class="btn btn-primary btn-sm" href="#">Abrir en la aplicación</a>
+                    &nbsp; <a id="dcOutlook" href="#" target="_blank">Abrir en Outlook web</a>
                     &nbsp; <a id="dcDescargar" href="#" target="_blank" rel="noopener">Ver en OneDrive</a>
                 </div>
                 <iframe id="marcoCorreo" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
