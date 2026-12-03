@@ -1,0 +1,80 @@
+<?php
+// Cron: */5 * * * * php /home/eurolatina/archivo-reservas/archivar_correos.php >/dev/null 2>&1
+// Recorre los buzones de operaciones (todas las carpetas: Recibidos, Enviados, etc.),
+// detecta el ID de reserva en el asunto (-E-12345- / -R-12345-) y guarda el .eml completo
+// (con adjuntos) en RESERVAS/<ID>/Correos. Un mismo correo en varios buzones se guarda una vez.
+declare(strict_types=1);
+require __DIR__ . '/lib.php';
+$lock = lock_or_exit('correos');
+$c = cfg();
+
+function nombre_archivo(array $m, int $id): string {
+    $fecha = gmdate('Ymd-His', strtotime($m['receivedDateTime'] ?? $m['sentDateTime'] ?? 'now'));
+    $asunto = preg_replace('/[^\p{L}\p{N} ._-]+/u', '', (string)($m['subject'] ?? ''));
+    $asunto = trim(mb_substr(preg_replace('/\s+/', ' ', $asunto), 0, 80));
+    $hash = substr(sha1($m['internetMessageId'] ?? $m['id']), 0, 8);
+    return "$fecha $asunto [$hash].eml";
+}
+
+function id_desde_mensaje(array $m): ?int {
+    if (preg_match(cfg()['subject_regex'], (string)($m['subject'] ?? ''), $mm)) return (int)$mm[1];
+    // Sin ID en el asunto: si la conversación ya se asoció a una reserva, usarla
+    if (!empty($m['conversationId'])) {
+        $s = state()->prepare('SELECT id_reserva FROM conversaciones WHERE conv_id=?');
+        $s->execute([$m['conversationId']]);
+        $v = $s->fetchColumn(); if ($v !== false) return (int)$v;
+    }
+    return null;
+}
+
+foreach ($c['mailboxes'] as $mb) {
+    try {
+        $desdeDef = gmdate('Y-m-d\TH:i:s\Z', time() - 86400 * (int)$c['mail_dias_iniciales']);
+        $desde = kv_get("mail_desde:$mb", $desdeDef);
+        $u = rawurlencode($mb);
+        $url = "/users/$u/messages?\$select=id,subject,internetMessageId,conversationId,receivedDateTime,sentDateTime,isDraft"
+             . '&$filter=' . rawurlencode("receivedDateTime ge $desde")
+             . '&$orderby=receivedDateTime%20asc&$top=50';
+        $maxFecha = $desde; $guardados = 0;
+        while ($url) {
+            [$code, $b] = graph('GET', $url);
+            if ($code !== 200) throw new RuntimeException("Listar $mb: HTTP $code $b");
+            $j = json_decode($b, true);
+            foreach ($j['value'] ?? [] as $m) {
+                if (!empty($m['receivedDateTime']) && $m['receivedDateTime'] > $maxFecha) $maxFecha = $m['receivedDateTime'];
+                if (!empty($m['isDraft'])) continue;
+                $id = id_desde_mensaje($m);
+                if (!$id) continue;
+                $imid = $m['internetMessageId'] ?? $m['id'];
+                $s = state()->prepare('SELECT 1 FROM correos WHERE imid=?'); $s->execute([$imid]);
+                if ($s->fetchColumn()) continue; // ya guardado desde otro buzón
+
+                [$code, $mime] = graph('GET', "/users/$u/messages/" . rawurlencode($m['id']) . '/$value');
+                if ($code !== 200) { logm("WARN no se pudo bajar MIME ($mb): HTTP $code"); continue; }
+
+                $ruta = crear_carpeta_reserva($id); // usa la existente (ID-...) o la crea
+                $archivo = $ruta . '/' . $c['subfolder_mail'] . '/' . nombre_archivo($m, $id);
+                subir_archivo($archivo, $mime);
+                try {
+                    [$code, $b] = graph('GET', "/users/$u/messages/" . rawurlencode($m['id']) . '?$select=' . MSG_SELECT);
+                    if ($code === 200) guardar_mensaje(json_decode($b, true), $id, $archivo, $mb);
+                } catch (Throwable $e) { logm("WARN metadatos $imid: " . $e->getMessage()); }
+
+                state()->prepare('INSERT OR IGNORE INTO correos(imid,id_reserva,archivo,guardado) VALUES(?,?,?,?)')
+                       ->execute([$imid, $id, $archivo, date('c')]);
+                if (!empty($m['conversationId'])) {
+                    state()->prepare('INSERT OR IGNORE INTO conversaciones(conv_id,id_reserva) VALUES(?,?)')
+                           ->execute([$m['conversationId'], $id]);
+                }
+                $guardados++;
+            }
+            $url = $j['@odata.nextLink'] ?? null;
+        }
+        // Margen de 10 min para correos que entran con fecha algo anterior (sincronización)
+        $nuevo = gmdate('Y-m-d\TH:i:s\Z', max(strtotime($desde), strtotime($maxFecha) - 600));
+        kv_set("mail_desde:$mb", $nuevo);
+        if ($guardados) logm("$mb: $guardados correo(s) archivado(s)");
+    } catch (Throwable $e) {
+        logm("ERROR correos $mb: " . $e->getMessage());
+    }
+}
