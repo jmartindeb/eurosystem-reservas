@@ -29,9 +29,11 @@ $ins = dbw()->prepare('INSERT INTO correo_reserva
     ON DUPLICATE KEY UPDATE item_id=COALESCE(item_id, VALUES(item_id)),
         web_eml=COALESCE(web_eml, VALUES(web_eml)), web_carpeta=COALESCE(web_carpeta, VALUES(web_carpeta))');
 
-function bajar(string $url): ?string {
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 300]);
+function bajar(string $itemId): ?string {
+    global $user;
+    $ch = curl_init("https://graph.microsoft.com/v1.0/users/$user/drive/items/" . rawurlencode($itemId) . '/content');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 300,
+        CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . graph_token()]]);
     $b = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
     return ($b !== false && $code === 200) ? (string)$b : null;
 }
@@ -40,7 +42,7 @@ function bajar(string $url): ?string {
 function correos_en(string $ruta, int $nivel = 0): array {
     global $user, $listadoIncompleto;
     $out = [];
-    $url = "/users/$user/drive/root:/" . enc_path($ruta) . ':/children?$top=200&$select=id,name,eTag,size,folder,file,webUrl,@microsoft.graph.downloadUrl';
+    $url = "/users/$user/drive/root:/" . enc_path($ruta) . ':/children?$top=200&$select=id,name,eTag,size,folder,file,webUrl';
     while ($url) {
         [$code, $b] = graph('GET', $url);
         if ($code !== 200) { if ($code !== 404) { logm("WARN listar $ruta: HTTP $code"); $listadoIncompleto = true; } break; }
@@ -75,7 +77,7 @@ foreach (carpetas_existentes(true) as $carpeta) {
                 $c = ['imid' => null, 'asunto' => pathinfo($x['name'], PATHINFO_FILENAME), 'de' => '', 'para' => '', 'cc' => '',
                       'fecha' => null, 'cuerpo' => 'Archivo demasiado grande para mostrarlo aquí: ábrelo en OneDrive.', 'cuerpo_tipo' => 'text', 'adjuntos' => []];
             } else {
-                $bin = bajar($x['@microsoft.graph.downloadUrl'] ?? '');
+                $bin = bajar($x['id']);
                 if ($bin === null) throw new RuntimeException('no se pudo descargar');
                 $c = parse_correo($x['name'], $bin);
             }
