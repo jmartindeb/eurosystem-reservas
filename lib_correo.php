@@ -194,7 +194,9 @@ function parse_msg(string $bin): array {
         if (strpos($name, '__attach_version1.0_') !== 0) continue;
         $a = msg_props($c, $i, false);
         $n = $a['3707'] ?? $a['3704'] ?? $a['3001'] ?? 'adjunto';
-        if (!empty($a['3712']) && empty($a['3707']) && stripos($a['370E'] ?? '', 'image/') === 0) continue; // imagen de firma
+        // imágenes de firma / incrustadas en el texto (tienen Content-ID)
+        if (!empty($a['3712']) && (stripos($a['370E'] ?? '', 'image/') === 0 || preg_match('/\.(png|jpe?g|gif|bmp)$/i', $n))) continue;
+        if (preg_match('/^image\d{3}\.(png|jpe?g|gif)$/i', $n)) continue;
         $adj[] = ['nombre' => $n, 'tam' => (int)($a['I0E20'] ?? strlen($a['3701'] ?? ''))];
     }
     $html = null;
