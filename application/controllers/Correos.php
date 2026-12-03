@@ -41,49 +41,41 @@ class Correos extends CI_Controller
     }
 
     /**
-     * Descarga el archivo original (.msg/.eml) desde OneDrive a través del servidor, para que
-     * Outlook de escritorio lo abra sin pasar por SharePoint (el usuario no tiene que iniciar sesión).
-     * Credenciales de Graph en application/config/graph.php (NO se sube a GitHub, ver .gitignore).
+     * Abre el correo en Outlook web: lo busca por Message-ID en el buzón de quien está en Eurosystem
+     * y redirige a su enlace de OWA. Si no está en su buzón, muestra alternativas (vista previa / OneDrive).
+     * Credenciales de Graph en application/config/graph.php (solo en el servidor, ver .gitignore).
      */
-    public function original()
+    public function outlook()
     {
-        $q = $this->db->query('SELECT archivo, item_id, asunto FROM ' . self::TABLA . ' WHERE id = ?', array((int) $this->input->get('id')));
+        $id = (int) $this->input->get('id');
+        $q = $this->db->query('SELECT id_reserva, imid, web_eml FROM ' . self::TABLA . ' WHERE id = ?', array($id));
         $m = $q ? $q->row_array() : null;
+        $correo = strtolower(trim((string) $this->session->userdata('correo')));
         $cfgFile = APPPATH . 'config/graph.php';
-        if (!$m || !$m['archivo'] || !is_file($cfgFile)) { show_error('No se pudo localizar el correo.', 404); return; }
-        $c = include $cfgFile;
-        $tok = $this->tokenGraph($c);
-        if (!$tok) { show_error('No se pudo conectar con OneDrive.', 502); return; }
-        $u = rawurlencode($c['drive_user']);
-        if (!empty($m['item_id'])) {
-            $url = "https://graph.microsoft.com/v1.0/users/$u/drive/items/" . rawurlencode($m['item_id']) . '/content';
-        } else {
-            $ruta = implode('/', array_map('rawurlencode', explode('/', $m['archivo'])));
-            $url = "https://graph.microsoft.com/v1.0/users/$u/drive/root:/$ruta:/content";
+        $web = null;
+        if ($m && !empty($m['imid']) && $correo !== '' && is_file($cfgFile)) {
+            $c = include $cfgFile;
+            $tok = $this->tokenGraph($c);
+            if ($tok) {
+                $filtro = "internetMessageId eq '" . str_replace("'", "''", $m['imid']) . "'";
+                $url = 'https://graph.microsoft.com/v1.0/users/' . rawurlencode($correo) . '/messages?$top=1&$select=webLink&$filter=' . rawurlencode($filtro);
+                $ch = curl_init($url);
+                curl_setopt_array($ch, array(CURLOPT_HTTPHEADER => array('Authorization: Bearer ' . $tok),
+                    CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20));
+                $r = json_decode((string) curl_exec($ch), true);
+                curl_close($ch);
+                if (!empty($r['value'][0]['webLink'])) $web = $r['value'][0]['webLink'];
+            }
         }
-        $nombre = basename($m['archivo']);
-        $ext = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
-        $tipo = $ext === 'msg' ? 'application/vnd.ms-outlook' : 'message/rfc822';
-        // Primero se pide la URL de descarga (302) y luego se transmite el archivo al navegador
-        $ch = curl_init($url);
-        curl_setopt_array($ch, array(CURLOPT_HTTPHEADER => array('Authorization: Bearer ' . $tok),
-            CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => false, CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 30));
-        curl_exec($ch);
-        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $dest = (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL);
-        curl_close($ch);
-        if ($code !== 302 || $dest === '') { show_error('El archivo ya no está en OneDrive (código ' . $code . ').', 404); return; }
-        $ascii = preg_replace('/[^A-Za-z0-9 ._-]+/', '_', $nombre);
-        header('Content-Type: ' . $tipo);
-        header('Content-Disposition: attachment; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($nombre));
-        header('X-Content-Type-Options: nosniff');
-        header('Cache-Control: private, no-store');
-        while (ob_get_level()) ob_end_clean();
-        $ch = curl_init($dest);
-        curl_setopt_array($ch, array(CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 300,
-            CURLOPT_WRITEFUNCTION => function ($ch, $datos) { echo $datos; flush(); return strlen($datos); }));
-        curl_exec($ch);
-        curl_close($ch);
+        if ($web) { redirect($web); return; }
+        $e = function ($x) { return htmlspecialchars((string) $x, ENT_QUOTES, 'UTF-8'); };
+        header('Content-Type: text/html; charset=utf-8');
+        echo '<!doctype html><meta charset="utf-8"><title>Correo</title><body style="font-family:sans-serif;margin:40px;max-width:640px">';
+        echo '<h3>Este correo no está en tu buzón de Outlook</h3><p>Solo se puede abrir en Outlook web si te llegó a ti o lo enviaste tú'
+            . ($correo !== '' ? ' (' . $e($correo) . ')' : '') . '. Puedes verlo de otra forma:</p><ul>';
+        if ($m) echo '<li><a href="' . $e(site_url('correos?idReserva=' . (int) $m['id_reserva'] . '&ver=' . $id)) . '">Ver en Eurosystem</a></li>';
+        if ($m && $m['web_eml']) echo '<li><a href="' . $e($m['web_eml']) . '">Ver en OneDrive</a></li>';
+        echo '</ul></body>';
     }
 
     /** Token de Graph (client credentials), guardado en application/cache hasta que caduque. */

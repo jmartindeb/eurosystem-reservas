@@ -54,7 +54,7 @@ $tam = function ($b) { return $b >= 1048576 ? round($b / 1048576, 1) . ' MB' : m
 
     <div class="divTituloModulo">
         Correos archivados (<?php echo count($correos); ?>)
-        <span style="font-size:12px;font-weight:normal"> · al pulsar un correo se abre en Outlook; «Ver» lo muestra aquí</span>
+        <span style="font-size:12px;font-weight:normal"> · al pulsar un correo se abre en Outlook web; «Ver» lo muestra aquí</span>
         <?php if ($carpeta): ?>
         <a style="float:right;font-size:13px" target="_blank" rel="noopener" href="<?php echo $e($carpeta); ?>">Abrir carpeta en OneDrive</a>
         <?php endif; ?>
@@ -84,7 +84,7 @@ $tam = function ($b) { return $b >= 1048576 ? round($b / 1048576, 1) . ' MB' : m
                             <td><?php echo $e(mb_strimwidth($c['para'], 0, 60, '…')); ?></td>
                             <td><?php echo $e($c['asunto']); ?></td>
                             <td align="center"><?php echo $adj ? count($adj) . ' 📎' : ''; ?></td>
-                            <td class="solo-vista" style="white-space:nowrap"><a href="#" onclick="return false" title="Ver aquí sin abrir Outlook">👁 Ver</a></td>
+                            <td class="solo-vista" style="white-space:nowrap"><a href="#" onclick="return false" title="Ver aquí sin abrir Outlook web">👁 Ver</a></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
@@ -99,7 +99,7 @@ $tam = function ($b) { return $b >= 1048576 ? round($b / 1048576, 1) . ' MB' : m
                 <div class="correo-cab" id="dcCcFila"><b>CC:</b> <span id="dcCc"></span></div>
                 <div class="correo-cab" id="dcAdjFila"><b>Adjuntos:</b> <span id="dcAdj"></span></div>
                 <div class="correo-cab">
-                    <a id="dcOutlook" class="btn btn-primary btn-sm" href="#">Abrir en Outlook</a>
+                    <a id="dcOutlook" class="btn btn-primary btn-sm" href="#" target="_blank">Abrir en Outlook web</a>
                     &nbsp; <a id="dcDescargar" href="#" target="_blank" rel="noopener">Ver en OneDrive</a>
                 </div>
                 <iframe id="marcoCorreo" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>

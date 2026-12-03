@@ -1,12 +1,11 @@
-/** Descarga el original (.msg/.eml) a través de Eurosystem: Outlook de escritorio lo abre
- *  sin pasar por la web de OneDrive ni pedir inicio de sesión. */
+/** Abre el correo en Outlook web (en el buzón de quien lo pulsa), en otra pestaña. */
 function urlOutlook(id) {
-    return id ? path + "index.php/correos/original?id=" + id : "";
+    return id ? path + "index.php/correos/outlook?id=" + id : "";
 }
 
 function abrirEnOutlook(id) {
     var u = urlOutlook(id);
-    if (u) window.location.href = u; // es una descarga (attachment): la página no cambia
+    if (u) window.open(u, "_blank");
 }
 
 $(document).ready(function () {
@@ -29,10 +28,12 @@ $(document).ready(function () {
         $("#marcoCorreo").attr("src", path + "index.php/correos/cuerpo?id=" + id);
         $("#detalleCorreo").show();
         if (ev.originalEvent) {
-            // Por defecto, al pulsar un correo se abre en Outlook de escritorio (la vista previa queda debajo)
+            // Por defecto, al pulsar un correo se abre en Outlook web (la vista previa queda debajo)
             if (!$(ev.target).closest(".solo-vista").length) abrirEnOutlook(id);
             document.getElementById("detalleCorreo").scrollIntoView({ behavior: "smooth" });
         }
     });
-    $(".correo-fila").first().click();
+    var ver = (location.search.match(/[?&]ver=(\d+)/) || [])[1];
+    var ini = ver ? $(".correo-fila[data-id='" + ver + "']") : $();
+    (ini.length ? ini : $(".correo-fila").first()).click();
 });
