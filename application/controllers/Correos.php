@@ -86,7 +86,7 @@ class Correos extends CI_Controller
     public function app()
     {
         $id = (int) $this->input->get('id');
-        $q = $this->db->query('SELECT id_reserva, item_id, archivo FROM ' . self::TABLA . ' WHERE id = ?', array($id));
+        $q = $this->db->query('SELECT id_reserva, item_id, archivo, buzon, msg_id FROM ' . self::TABLA . ' WHERE id = ?', array($id));
         $m = $q ? $q->row_array() : null;
         $correo = strtolower(trim((string) $this->session->userdata('correo')));
         $cfgFile = APPPATH . 'config/graph.php';
@@ -99,6 +99,10 @@ class Correos extends CI_Controller
                 ? "items/" . rawurlencode($m['item_id'])
                 : 'root:/' . implode('/', array_map('rawurlencode', explode('/', $m['archivo']))) . ':';
             $f = $tok ? $this->graphGet($tok, "https://graph.microsoft.com/v1.0/users/$u/drive/$item?\$select=name,sharepointIds") : null;
+            if (!$f && $tok && empty($m['item_id']) && !empty($m['msg_id']) && !empty($m['buzon'])) {
+                // Correo de la carga histórica (solo índice): se copia ahora a la carpeta de la reserva en OneDrive
+                $f = $this->subirDesdeBuzon($tok, $u, $m);
+            }
             // Id de Entra de quien pulsa: se saca del propietario de su OneDrive (la app no tiene User.Read.All)
             $od = $tok ? $this->graphGet($tok, 'https://graph.microsoft.com/v1.0/users/' . rawurlencode($correo) . '/drive?$select=owner') : null;
             $yo = array('id' => isset($od['owner']['user']['id']) ? $od['owner']['user']['id'] : null);
@@ -116,6 +120,53 @@ class Correos extends CI_Controller
         }
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode($dest ? array('url' => $dest) : array('error' => 'No se pudo preparar la apertura en la aplicación. Usa «Ver» para leerlo aquí.'));
+    }
+
+    /** Copia el .eml de un correo del buzón a su ruta de OneDrive (crea la carpeta si falta). Devuelve el item o null. */
+    private function subirDesdeBuzon($tok, $u, array $m)
+    {
+        $ch = curl_init('https://graph.microsoft.com/v1.0/users/' . rawurlencode($m['buzon']) . '/messages/' . rawurlencode($m['msg_id']) . '/$value');
+        curl_setopt_array($ch, array(CURLOPT_HTTPHEADER => array('Authorization: Bearer ' . $tok),
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 120));
+        $mime = (string) curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($code !== 200 || $mime === '') return null;
+        $ruta = implode('/', array_map('rawurlencode', explode('/', $m['archivo'])));
+        $size = strlen($mime);
+        if ($size <= 4 * 1024 * 1024) {
+            $r = $this->graphSend($tok, 'PUT', "https://graph.microsoft.com/v1.0/users/$u/drive/root:/$ruta:/content?@microsoft.graph.conflictBehavior=replace",
+                $mime, 'application/octet-stream');
+        } else {
+            $s = $this->graphSend($tok, 'POST', "https://graph.microsoft.com/v1.0/users/$u/drive/root:/$ruta:/createUploadSession",
+                json_encode(array('item' => array('@microsoft.graph.conflictBehavior' => 'replace'))), 'application/json');
+            if (empty($s['uploadUrl'])) return null;
+            $r = null;
+            for ($off = 0, $chunk = 320 * 1024 * 20; $off < $size; $off += $chunk) {
+                $part = substr($mime, $off, $chunk);
+                $end = $off + strlen($part) - 1;
+                $ch = curl_init($s['uploadUrl']);
+                curl_setopt_array($ch, array(CURLOPT_CUSTOMREQUEST => 'PUT', CURLOPT_RETURNTRANSFER => true, CURLOPT_POSTFIELDS => $part,
+                    CURLOPT_HTTPHEADER => array("Content-Range: bytes $off-$end/$size", 'Content-Length: ' . strlen($part)), CURLOPT_TIMEOUT => 300));
+                $r = json_decode((string) curl_exec($ch), true);
+                $c = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+                if (!in_array($c, array(200, 201, 202), true)) return null;
+            }
+        }
+        if (empty($r['id'])) return null;
+        return $this->graphGet($tok, "https://graph.microsoft.com/v1.0/users/$u/drive/items/" . rawurlencode($r['id']) . '?$select=name,sharepointIds');
+    }
+
+    private function graphSend($tok, $metodo, $url, $cuerpo, $tipo)
+    {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, array(CURLOPT_CUSTOMREQUEST => $metodo, CURLOPT_POSTFIELDS => $cuerpo, CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => array('Authorization: Bearer ' . $tok, 'Content-Type: ' . $tipo), CURLOPT_TIMEOUT => 120));
+        $r = json_decode((string) curl_exec($ch), true);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        return ($code >= 200 && $code < 300) ? $r : null;
     }
 
     private function graphGet($tok, $url)
@@ -161,8 +212,17 @@ class Correos extends CI_Controller
     /** Cuerpo del correo, para un iframe con sandbox (sin scripts). */
     public function cuerpo()
     {
-        $q = $this->db->query('SELECT cuerpo, cuerpo_tipo FROM ' . self::TABLA . ' WHERE id = ?', array((int) $this->input->get('id')));
+        $q = $this->db->query('SELECT cuerpo, cuerpo_tipo, buzon, msg_id FROM ' . self::TABLA . ' WHERE id = ?', array((int) $this->input->get('id')));
         $m = $q ? $q->row_array() : null;
+        if ($m && $m['cuerpo'] === null && !empty($m['msg_id']) && is_file(APPPATH . 'config/graph.php')) {
+            // Carga histórica (solo índice): el cuerpo se lee del buzón al momento, no se guarda en la base
+            $c = include APPPATH . 'config/graph.php';
+            $tok = $this->tokenGraph($c);
+            $r = $tok ? $this->graphGet($tok, 'https://graph.microsoft.com/v1.0/users/' . rawurlencode($m['buzon']) . '/messages/'
+                . rawurlencode($m['msg_id']) . '?$select=body') : null;
+            $m['cuerpo'] = isset($r['body']['content']) ? $r['body']['content'] : 'No se pudo leer este correo del buzón.';
+            $m['cuerpo_tipo'] = (isset($r['body']['contentType']) && strtolower($r['body']['contentType']) === 'html') ? 'html' : 'text';
+        }
         header("Content-Security-Policy: default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; font-src https: data:");
         header('X-Content-Type-Options: nosniff');
         header('Content-Type: text/html; charset=utf-8');
