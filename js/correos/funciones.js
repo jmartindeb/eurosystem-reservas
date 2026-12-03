@@ -1,4 +1,4 @@
-/** Abre el correo en Outlook web (en el buzón de quien lo pulsa), en otra pestaña. */
+/** (Sin uso en la vista) Abre el correo en Outlook web, en el buzón de quien lo pulsa. */
 function urlOutlook(id) {
     return id ? path + "index.php/correos/outlook?id=" + id : "";
 }
@@ -50,11 +50,8 @@ $(document).ready(function () {
         $("#dcApp").off("click").on("click", function () { abrirEnApp(id); return false; });
         $("#marcoCorreo").attr("src", path + "index.php/correos/cuerpo?id=" + id);
         $("#detalleCorreo").show();
-        if (ev.originalEvent) {
-            // Por defecto, al pulsar un correo se abre en la aplicación del PC vía OneDrive (la vista previa queda debajo)
-            if (!$(ev.target).closest(".solo-vista").length) abrirEnApp(id);
-            document.getElementById("detalleCorreo").scrollIntoView({ behavior: "smooth" });
-        }
+        // Al pulsar la fila se muestra el visor; Outlook solo se abre con el botón «Abrir en la aplicación»
+        if (ev.originalEvent) document.getElementById("detalleCorreo").scrollIntoView({ behavior: "smooth" });
     });
     var ver = (location.search.match(/[?&]ver=(\d+)/) || [])[1];
     var ini = ver ? $(".correo-fila[data-id='" + ver + "']") : $();
