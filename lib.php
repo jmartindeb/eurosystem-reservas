@@ -156,13 +156,52 @@ function carpetas_existentes(bool $refrescar = false): array {
     return $nombres;
 }
 
-/** Carpetas cuyo nombre empieza por el ID (57882, 57882-ALGO, 57882 ALGO...), sin confundir 57882 con 578821. */
+/** Carpeta de agrupación de reservas antiguas, p. ej. "31601-31700". Devuelve [desde, hasta] o null. */
+function rango_carpeta(string $n): ?array {
+    return preg_match('/^(\d+)\s*-\s*(\d+)$/', trim($n), $m) && (int)$m[1] < (int)$m[2] ? [(int)$m[1], (int)$m[2]] : null;
+}
+
+/** Subcarpetas de una carpeta de rango (con caché por ejecución). */
+function subcarpetas(string $rel): array {
+    static $cache = [];
+    if (isset($cache[$rel])) return $cache[$rel];
+    $u = rawurlencode(cfg()['drive_user']);
+    $url = "/users/$u/drive/root:/" . enc_path(cfg()['base_path'] . "/$rel") . ':/children?$select=name,folder&$top=999';
+    $out = [];
+    while ($url) {
+        [$code, $b] = graph('GET', $url);
+        if ($code !== 200) throw new RuntimeException("Listar $rel: HTTP $code");
+        $j = json_decode($b, true);
+        foreach ($j['value'] ?? [] as $it) if (isset($it['folder'])) $out[] = $it['name'];
+        $url = $j['@odata.nextLink'] ?? null;
+    }
+    return $cache[$rel] = $out;
+}
+
+/**
+ * Carpetas de la reserva, relativas a RESERVAS: las que empiezan por el ID (57882, 57882-ALGO...),
+ * sin confundir 57882 con 578821. Las reservas antiguas pueden estar dentro de una carpeta de
+ * rango ("31601-31700/31655-MT BOSQUE"); esas carpetas de rango nunca cuentan como reserva.
+ */
 function carpetas_de_reserva(int $id): array {
-    $r = preg_grep('/^' . $id . '(?!\d)/', carpetas_existentes());
-    natcasesort($r);
-    // Preferir las que tienen descripción (las creadas por el equipo) antes que la que es sólo el número
-    usort($r, fn($a, $b) => (($a === (string)$id) <=> ($b === (string)$id)) ?: strnatcasecmp($a, $b));
-    return array_values($r);
+    $ordenar = function (array $r) use ($id): array {
+        natcasesort($r);
+        // Preferir las que tienen descripción (las creadas por el equipo) antes que la que es sólo el número
+        usort($r, function ($a, $b) use ($id) {
+            return ((basename($a) === (string)$id) <=> (basename($b) === (string)$id)) ?: strnatcasecmp($a, $b);
+        });
+        return array_values($r);
+    };
+    $todas = carpetas_existentes();
+    $r = array_filter(preg_grep('/^' . $id . '(?!\d)/', $todas), function ($n) { return rango_carpeta($n) === null; });
+    if ($r) return $ordenar($r);
+    foreach ($todas as $n) {
+        $rg = rango_carpeta($n);
+        if (!$rg || $id < $rg[0] || $id > $rg[1]) continue;
+        $sub = preg_grep('/^' . $id . '(?!\d)/', subcarpetas($n));
+        if ($sub) return $ordenar(array_map(function ($x) use ($n) { return "$n/$x"; }, $sub));
+    }
+    return [];
 }
 
 /**

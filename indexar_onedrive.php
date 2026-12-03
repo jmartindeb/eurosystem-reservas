@@ -80,9 +80,14 @@ function procesar(array $x, int $id, string $carpetaRuta): void {
     $vistos++;
     $ruta = "$carpetaRuta/{$x['name']}";
     $sel->execute([$x['id']]);
-    if ($sel->fetchColumn() === ($x['eTag'] ?? '')) { $touch->execute([$ciclo, $x['id']]); return; }
+    $etagVisto = $sel->fetchColumn();
+    $sel->closeCursor(); // si no, SQLite deja abierta la transacción y bloquea a los demás procesos
+    if ($etagVisto === ($x['eTag'] ?? '')) { $touch->execute([$ciclo, $x['id']]); return; }
     try {
-        $topRuta = implode('/', array_slice(explode('/', $carpetaRuta), 0, substr_count(cfg()['base_path'], '/') + 2));
+        $partes = explode('/', $carpetaRuta);
+        $nivel = substr_count(cfg()['base_path'], '/') + 2;           // RESERVAS/<carpeta>
+        if (rango_carpeta($partes[$nivel - 1] ?? '')) $nivel++;      // RESERVAS/<rango>/<carpeta>
+        $topRuta = implode('/', array_slice($partes, 0, $nivel));
         if (!array_key_exists($topRuta, $webCarpetas)) $webCarpetas[$topRuta] = item_drive($topRuta)['webUrl'] ?? null;
         if (($x['size'] ?? 0) > MAX_BYTES) {
             $c = ['imid' => null, 'asunto' => pathinfo($x['name'], PATHINFO_FILENAME), 'de' => '', 'para' => '', 'cc' => '',
@@ -142,8 +147,9 @@ if ($delta) {
         if ($code !== 200) { $errores++; continue; }
         $x = json_decode($b, true);
         $padre = rawurldecode(preg_replace('~^/drive/root:/?~', '', (string)($x['parentReference']['path'] ?? '')));
-        if (strpos($padre . '/', $base . '/') !== 0 ||
-            !preg_match('/^(\d{4,6})(?!\d)/', explode('/', substr($padre, strlen($base) + 1))[0] ?? '', $m)) {
+        $seg = strpos($padre . '/', $base . '/') === 0 ? explode('/', substr($padre, strlen($base) + 1)) : [];
+        if ($seg && rango_carpeta($seg[0])) array_shift($seg);
+        if (!$seg || rango_carpeta($seg[0]) || !preg_match('/^(\d{4,6})(?!\d)/', $seg[0], $m)) {
             quitar((string)$iid); // fuera de RESERVAS/<ID>-...: no es de ninguna reserva
             continue;
         }
@@ -155,8 +161,13 @@ if ($delta) {
 }
 
 /* ---------- Recorrido completo ---------- */
-foreach (carpetas_existentes(true) as $carpeta) {
-    if (!preg_match('/^(\d{4,6})(?!\d)/', $carpeta, $m)) continue;
+$carpetasReserva = [];
+foreach (carpetas_existentes(true) as $n) {
+    if (rango_carpeta($n)) { foreach (subcarpetas($n) as $sub) $carpetasReserva[] = "$n/$sub"; }
+    else $carpetasReserva[] = $n;
+}
+foreach ($carpetasReserva as $carpeta) {
+    if (!preg_match('/^(\d{4,6})(?!\d)/', basename($carpeta), $m)) continue;
     $id = (int)$m[1];
     if ($solo !== null && $id !== $solo) continue;
     foreach (correos_en("$base/$carpeta") as $x) {
