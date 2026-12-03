@@ -115,7 +115,7 @@ class Correos extends CI_Controller
             }
         }
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($dest ? array('url' => $dest) : array('error' => 'No se pudo preparar la apertura en la aplicación. Usa «Abrir en Outlook web» o «Ver».'));
+        echo json_encode($dest ? array('url' => $dest) : array('error' => 'No se pudo preparar la apertura en la aplicación. Usa «Ver» para leerlo aquí.'));
     }
 
     private function graphGet($tok, $url)

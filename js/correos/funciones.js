@@ -29,7 +29,7 @@ function abrirEnApp(id) {
     $.getJSON(urlApp(id)).done(function (r) {
         if (r && r.url) { window.location.href = r.url; $("#dcAviso").hide(); }
         else $("#dcAviso").text((r && r.error) || "No se pudo abrir en la aplicación.");
-    }).fail(function () { $("#dcAviso").text("No se pudo abrir en la aplicación. Usa «Abrir en Outlook web» o «Ver»."); });
+    }).fail(function () { $("#dcAviso").text("No se pudo abrir en la aplicación. Usa «Ver» para leerlo aquí."); });
 }
 
 $(document).ready(function () {
@@ -48,8 +48,6 @@ $(document).ready(function () {
         $.each(adj, function (i, a) { $("<span class='adj'>").text(a).appendTo("#dcAdj"); });
         $("#dcAdjFila").toggle(adj.length > 0);
         $("#dcApp").off("click").on("click", function () { abrirEnApp(id); return false; });
-        $("#dcOutlook").attr("href", urlOutlook(id));
-        $("#dcDescargar").attr("href", urlOneDrive(f.data("eml")) || "#").toggle(!!f.data("eml"));
         $("#marcoCorreo").attr("src", path + "index.php/correos/cuerpo?id=" + id);
         $("#detalleCorreo").show();
         if (ev.originalEvent) {

@@ -101,8 +101,6 @@ $tam = function ($b) { return $b >= 1048576 ? round($b / 1048576, 1) . ' MB' : m
                 <div class="correo-cab" id="dcAdjFila"><b>Adjuntos:</b> <span id="dcAdj"></span></div>
                 <div class="correo-cab">
                     <a id="dcApp" class="btn btn-primary btn-sm" href="#">Abrir en la aplicación</a>
-                    &nbsp; <a id="dcOutlook" href="#" target="_blank">Abrir en Outlook web</a>
-                    &nbsp; <a id="dcDescargar" href="#" target="_blank" rel="noopener">Ver en OneDrive</a>
                 </div>
                 <iframe id="marcoCorreo" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
             </div>
