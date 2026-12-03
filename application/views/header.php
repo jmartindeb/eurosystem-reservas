@@ -26,7 +26,7 @@ and open the template in the editor.
     <script src="<?php echo base_url(); ?>js/jquery.dataTables.min.js"></script>
     <script src="<?php echo base_url(); ?>js/jquery.tablesorter.js"></script>
     <link href="<?php echo base_url(); ?>css/jquery.dataTables.css" type="text/css" rel="stylesheet" media="all" />
-    <script src="<?php echo base_url(); ?>js/funcionesGlobales.js"></script>
+    <script src="<?php echo base_url(); ?>js/funcionesGlobales.js?v=20261203"></script>
     <script src="<?php echo base_url(); ?>js/<?php echo $controller; ?>/funciones.js"></script>
     <script src="<?php echo base_url(); ?>js/jquery.preloaders.js"></script>
     <link rel="icon" type="image/x-icon" href="<?= base_url() ?>imagenes/isotipo.png">
