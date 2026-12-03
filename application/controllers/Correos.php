@@ -91,6 +91,7 @@ class Correos extends CI_Controller
         $correo = strtolower(trim((string) $this->session->userdata('correo')));
         $cfgFile = APPPATH . 'config/graph.php';
         $dest = null;
+        $nuevo = false;
         if ($m && $correo !== '' && is_file($cfgFile)) {
             $c = include $cfgFile;
             $tok = $this->tokenGraph($c);
@@ -102,6 +103,7 @@ class Correos extends CI_Controller
             if (!$f && $tok && empty($m['item_id']) && !empty($m['msg_id']) && !empty($m['buzon'])) {
                 // Correo de la carga histórica (solo índice): se copia ahora a la carpeta de la reserva en OneDrive
                 $f = $this->subirDesdeBuzon($tok, $u, $m);
+                $nuevo = (bool) $f;
             }
             // Id de Entra de quien pulsa: se saca del propietario de su OneDrive (la app no tiene User.Read.All)
             $od = $tok ? $this->graphGet($tok, 'https://graph.microsoft.com/v1.0/users/' . rawurlencode($correo) . '/drive?$select=owner') : null;
@@ -119,7 +121,8 @@ class Correos extends CI_Controller
             }
         }
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($dest ? array('url' => $dest) : array('error' => 'No se pudo preparar la apertura en la aplicación. Usa «Ver» para leerlo aquí.'));
+        // nuevo = el .eml se acaba de copiar a OneDrive: el OneDrive del PC tarda unos segundos en verlo
+        echo json_encode($dest ? array('url' => $dest, 'nuevo' => $nuevo) : array('error' => 'No se pudo preparar la apertura en la aplicación. Usa «Ver» para leerlo aquí.'));
     }
 
     /** Copia el .eml de un correo del buzón a su ruta de OneDrive (crea la carpeta si falta). Devuelve el item o null. */
