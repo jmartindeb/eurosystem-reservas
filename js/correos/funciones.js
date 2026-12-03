@@ -13,7 +13,7 @@ $(document).ready(function () {
         $("#dcAdj").empty();
         $.each(adj, function (i, a) { $("<span class='adj'>").text(a).appendTo("#dcAdj"); });
         $("#dcAdjFila").toggle(adj.length > 0);
-        $("#dcDescargar").attr("href", path + "index.php/correos/descargar?id=" + id);
+        $("#dcDescargar").attr("href", f.data("eml") || "#").toggle(!!f.data("eml"));
         $("#marcoCorreo").attr("src", path + "index.php/correos/cuerpo?id=" + id);
         $("#detalleCorreo").show();
         if (ev.originalEvent) document.getElementById("detalleCorreo").scrollIntoView({ behavior: "smooth" });

@@ -3,7 +3,7 @@ $idR = (int) $idReserva;
 $e = function ($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); };
 $fecha = function ($iso) {
     if (!$iso) return '';
-    $d = new DateTime($iso);
+    $d = new DateTime($iso, new DateTimeZone('UTC'));
     $d->setTimezone(new DateTimeZone('America/Guayaquil'));
     return $d->format('Y-m-d H:i');
 };
@@ -54,8 +54,9 @@ $tam = function ($b) { return $b >= 1048576 ? round($b / 1048576, 1) . ' MB' : m
 
     <div class="divTituloModulo">
         Correos archivados (<?php echo count($correos); ?>)
-        <a style="float:right;font-size:13px" target="_blank" rel="noopener"
-           href="<?php echo base_url(); ?>index.php/correos/carpeta?idReserva=<?php echo $idR; ?>">Abrir carpeta en OneDrive</a>
+        <?php if ($carpeta): ?>
+        <a style="float:right;font-size:13px" target="_blank" rel="noopener" href="<?php echo $e($carpeta); ?>">Abrir carpeta en OneDrive</a>
+        <?php endif; ?>
     </div>
     <div class="divContenidoModulo">
         <?php if ($error): ?>
@@ -74,7 +75,7 @@ $tam = function ($b) { return $b >= 1048576 ? round($b / 1048576, 1) . ' MB' : m
                         <tr class="correo-fila" data-id="<?php echo (int) $c['id']; ?>"
                             data-fecha="<?php echo $e($fecha($c['fecha'])); ?>" data-de="<?php echo $e($c['de']); ?>"
                             data-para="<?php echo $e($c['para']); ?>" data-cc="<?php echo $e($c['cc']); ?>"
-                            data-asunto="<?php echo $e($c['asunto']); ?>"
+                            data-asunto="<?php echo $e($c['asunto']); ?>" data-eml="<?php echo $e($c['web_eml']); ?>"
                             data-adjuntos="<?php echo $e(json_encode(array_map(function ($a) use ($tam) { return $a['nombre'] . ' (' . $tam($a['tam']) . ')'; }, $adj))); ?>">
                             <td style="white-space:nowrap"><?php echo $e($fecha($c['fecha'])); ?></td>
                             <td class="tipo-<?php echo $e($c['tipo']); ?>" title="<?php echo $c['tipo'] === 'E' ? 'Enviado' : 'Recibido'; ?>"><?php echo $e($c['tipo']); ?></td>
@@ -95,7 +96,7 @@ $tam = function ($b) { return $b >= 1048576 ? round($b / 1048576, 1) . ' MB' : m
                 <div class="correo-cab"><b>Para:</b> <span id="dcPara"></span></div>
                 <div class="correo-cab" id="dcCcFila"><b>CC:</b> <span id="dcCc"></span></div>
                 <div class="correo-cab" id="dcAdjFila"><b>Adjuntos:</b> <span id="dcAdj"></span></div>
-                <div class="correo-cab"><a id="dcDescargar" href="#">Descargar correo completo (.eml, con adjuntos)</a></div>
+                <div class="correo-cab"><a id="dcDescargar" href="#" target="_blank" rel="noopener">Abrir el correo completo en OneDrive (.eml, con adjuntos)</a></div>
                 <iframe id="marcoCorreo" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
             </div>
         <?php endif; ?>
