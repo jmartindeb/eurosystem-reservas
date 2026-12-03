@@ -99,14 +99,16 @@ class Correos extends CI_Controller
                 ? "items/" . rawurlencode($m['item_id'])
                 : 'root:/' . implode('/', array_map('rawurlencode', explode('/', $m['archivo']))) . ':';
             $f = $tok ? $this->graphGet($tok, "https://graph.microsoft.com/v1.0/users/$u/drive/$item?\$select=name,sharepointIds") : null;
-            $yo = $tok ? $this->graphGet($tok, 'https://graph.microsoft.com/v1.0/users/' . rawurlencode($correo) . '?$select=id,mail,userPrincipalName') : null;
+            // Id de Entra de quien pulsa: se saca del propietario de su OneDrive (la app no tiene User.Read.All)
+            $od = $tok ? $this->graphGet($tok, 'https://graph.microsoft.com/v1.0/users/' . rawurlencode($correo) . '/drive?$select=owner') : null;
+            $yo = array('id' => isset($od['owner']['user']['id']) ? $od['owner']['user']['id'] : null);
             if (!empty($f['sharepointIds']['listItemUniqueId']) && !empty($yo['id'])) {
                 $sp = $f['sharepointIds'];
                 $dest = 'odopen://openFile/?fileId=' . rawurlencode($sp['listItemUniqueId'])
                     . '&siteId=' . rawurlencode('{' . $sp['siteId'] . '}')
                     . '&webId=' . rawurlencode('{' . $sp['webId'] . '}')
                     . '&listId=' . rawurlencode('{' . $sp['listId'] . '}')
-                    . '&userEmail=' . rawurlencode(!empty($yo['userPrincipalName']) ? $yo['userPrincipalName'] : $correo)
+                    . '&userEmail=' . rawurlencode($correo)
                     . '&userId=' . rawurlencode($yo['id'])
                     . '&webUrl=' . rawurlencode($sp['siteUrl'])
                     . '&fileName=' . rawurlencode($f['name']);
