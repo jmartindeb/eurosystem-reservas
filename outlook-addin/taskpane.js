@@ -10,7 +10,7 @@
 
   var CONFIG = {
     tenantId: "6d5b1fd1-b4ac-4d95-ad21-cd28fe06accd",
-    clientId: "PENDIENTE-CLIENT-ID", // App de Entra "Eurosystem-Outlook"
+    clientId: "57e23a72-4c47-4f88-afa7-7d5cdaaf3208", // App de Entra "Eurosystem-Outlook"
     api: new URL("../index.php/outlookapi/", window.location.href).href,
     prefijos: ["OPERACIONES", "EUROLATINA CUE", "EUROLATINA UIO", "AEREOS", "RESERVAS"],
     prefijoPorDefecto: "OPERACIONES"

@@ -11,7 +11,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 $config['outlook_tenant_id'] = '6d5b1fd1-b4ac-4d95-ad21-cd28fe06accd';
 
 // App de Entra del complemento ("Eurosystem-Outlook"): id de aplicación (cliente)
-$config['outlook_client_id'] = 'PENDIENTE-CLIENT-ID';
+$config['outlook_client_id'] = '57e23a72-4c47-4f88-afa7-7d5cdaaf3208';
 
 // Permiso delegado que expone la app y que pide el complemento
 $config['outlook_scope'] = 'access_as_user';
