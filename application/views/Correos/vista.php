@@ -96,7 +96,7 @@ $tam = function ($b) { return $b >= 1048576 ? round($b / 1048576, 1) . ' MB' : m
                 <div class="correo-cab"><b>Para:</b> <span id="dcPara"></span></div>
                 <div class="correo-cab" id="dcCcFila"><b>CC:</b> <span id="dcCc"></span></div>
                 <div class="correo-cab" id="dcAdjFila"><b>Adjuntos:</b> <span id="dcAdj"></span></div>
-                <div class="correo-cab"><a id="dcDescargar" href="#" target="_blank" rel="noopener">Abrir el correo completo en OneDrive (.eml, con adjuntos)</a></div>
+                <div class="correo-cab"><a id="dcDescargar" href="#" target="_blank" rel="noopener">Abrir el archivo original en OneDrive (con adjuntos)</a></div>
                 <iframe id="marcoCorreo" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
             </div>
         <?php endif; ?>
