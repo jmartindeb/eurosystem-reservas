@@ -163,6 +163,7 @@
                         <th></th>
                         <th></th>
                         <th></th>
+                        <th></th>
                         <th>#Reserva</th>
                         <th>Tipo Calculo</th>
                         <th>#Reserva Online</th>
@@ -191,6 +192,7 @@
                             <td><a href="./reserva/facturacioncliente?idReserva=<?php echo $res['id']; ?>&pago=0">Facturación</a></td>
                             <td><a href="./pasajero?idReserva=<?php echo $res['id']; ?>&idPasajero=0">Rooming List</a></td>
                             <td><a href="./observacion?idReserva=<?php echo $res['id']; ?>&idObservacion=0">Observación</a></td>
+                            <td><a href="./correos?idReserva=<?php echo $res['id']; ?>">Correos</a></td>
                             <td><?php echo $res['numeroReserva']; ?></td>
                             <td><?php echo strtoupper($res['tipoCalculo']); ?></td>
                             <td><?php echo $res['reservaOnline']; ?></td>
@@ -214,6 +216,7 @@
                     <tr>
                         <th width='20px;'></th>
                         <th width='20px;'></th>
+                        <th></th>
                         <th></th>
                         <th></th>
                         <th></th>
@@ -256,6 +259,7 @@
                         <th></th>
                         <th></th>
                         <th></th>
+                        <th></th>
                         <th>#Reserva</th>
                         <th>Fecha Inicio</th>
                         <th>Estatus</th>
@@ -282,6 +286,7 @@
                             <td><a href="./reserva/facturacioncliente?idReserva=<?php echo $res['id']; ?>&pago=0">Facturación</a></td>
                             <td><a href="./pasajero?idReserva=<?php echo $res['id']; ?>&idPasajero=0">Rooming List</a></td>
                             <td><a href="./observacion?idReserva=<?php echo $res['id']; ?>&idObservacion=0">Observación</a></td>
+                            <td><a href="./correos?idReserva=<?php echo $res['id']; ?>">Correos</a></td>
                             <td><?php echo $res['numeroReserva']; ?></td>
                             <td><?php echo $res['fechaIn']; ?></td>
                             <td><?php echo $res['estatus']; ?></td>
@@ -303,6 +308,7 @@
                     <tr>
                         <th width='20px;'></th>
                         <th width='20px;'></th>
+                        <th></th>
                         <th></th>
                         <th></th>
                         <th></th>
@@ -343,6 +349,7 @@
                 <th></th>
                 <th></th>
                 <th></th>
+                <th></th>
                 <th>#Reserva</th>
                 <th>Fecha Inicio</th>
                 <th>Estatus</th>
@@ -374,6 +381,7 @@
                                         <td><a href="./reserva/facturacioncliente?idReserva=<?php echo $res['id']; ?>&pago=0">Facturación</a></td>
                                         <td><a href="./pasajero?idReserva=<?php echo $res['id']; ?>&idPasajero=0">Rooming List</a></td>
                                         <td><a href="./observacion?idReserva=<?php echo $res['id']; ?>&idObservacion=0">Observación</a></td>
+                                        <td><a href="./correos?idReserva=<?php echo $res['id']; ?>">Correos</a></td>
                                         <td><?php echo $res['numeroReserva']; ?></td>
                                         <td><?php echo $res['fechaIn']; ?></td>
                                         <td><?php echo $res['estatus']; ?></td>
@@ -396,6 +404,7 @@
             <tr>
                 <th width='20px;'></th>
                 <th width='20px;'></th>
+                <th></th>
                 <th></th>
                 <th></th>
                 <th></th>
