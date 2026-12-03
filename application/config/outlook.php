@@ -20,6 +20,12 @@ $config['outlook_scope'] = 'access_as_user';
 // (se busca su correo de Microsoft 365 en usuario.correo).
 $config['outlook_require_usuario'] = TRUE;
 
+// Buzones que no tienen usuario propio en Eurosystem y usan el de otra persona
+// (correo de Microsoft 365 => correo del usuario de Eurosystem). Decisión de Jorge, 2026-12-03.
+$config['outlook_alias_correo'] = array(
+    'cuenca@eurolatina.com.ec' => 'jchazi@eurolatina.com.ec',
+);
+
 // Dominios propios o genéricos que no sirven para adivinar la agencia por el correo
 $config['outlook_dominios_ignorados'] = array(
     'eurolatina.com.ec', 'eurolatina.travel',

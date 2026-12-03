@@ -52,6 +52,8 @@ class Outlookapi extends CI_Controller
         foreach (array('preferred_username', 'upn', 'email', 'unique_name') as $k) {
             if (!empty($claims[$k])) { $correo = strtolower(trim($claims[$k])); break; }
         }
+        $alias = $this->config->item('outlook_alias_correo');
+        if (is_array($alias) && isset($alias[$correo])) { $correo = strtolower($alias[$correo]); }
         // Solo usuarios activos; si hay varios con el mismo correo, el más antiguo.
         $q = $this->db->query('SELECT id_usuario, nombre_usuario, iniciales_usuario FROM usuario
                                WHERE LOWER(correo) = ? AND estado = 1 ORDER BY id_usuario LIMIT 1', array($correo));
