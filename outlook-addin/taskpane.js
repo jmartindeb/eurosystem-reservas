@@ -4,6 +4,10 @@
  * 1. Obtiene un token de Microsoft 365 con la sesión de Outlook (autenticación anidada, NAA).
  * 2. Pide a Eurosystem (outlookapi) las reservas de los destinatarios o las que se busquen.
  * 3. Al elegir una, compone el asunto PREFIJO-AAAAMMDD-E-ID-INICIALES-texto y lo escribe.
+ *
+ * En un correo recibido (modo lectura) el asunto no se puede escribir con Office.js:
+ * se cambia con Microsoft Graph (PATCH del mensaje) con el permiso delegado
+ * Mail-Advanced.ReadWrite.Shared, y la letra es R (recibido).
  */
 (function () {
   "use strict";
@@ -16,6 +20,8 @@
     prefijoPorDefecto: "OPERACIONES"
   };
   CONFIG.scope = "api://" + CONFIG.clientId + "/access_as_user";
+  // Permiso para cambiar el asunto de correos ya recibidos, propios o de buzones compartidos
+  CONFIG.scopeGraph = "https://graph.microsoft.com/Mail-Advanced.ReadWrite.Shared";
 
   // Mismo patrón que usa el archivador de correos
   var CODIGO = /-\s*([ER])\s*-\s*(\d{4,7})\s*-/i;
@@ -28,6 +34,7 @@
   var asuntoActual = "";
   var temporizador = null;
   var ultimaBusqueda = 0;
+  var lectura = false; // true en un correo recibido (no se está redactando)
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -40,7 +47,12 @@
       $(id).addEventListener("input", actualizarVista);
     });
     var item = Office.context.mailbox.item;
-    if (item.addHandlerAsync && Office.context.requirements.isSetSupported("Mailbox", "1.7")) {
+    lectura = typeof item.subject === "string";
+    if (lectura) {
+      $("aplicar").textContent = "Cambiar el asunto";
+      $("texto-ayuda").textContent = "Correo recibido: el asunto quedará con -R-ID-.";
+    }
+    if (!lectura && item.addHandlerAsync && Office.context.requirements.isSetSupported("Mailbox", "1.7")) {
       item.addHandlerAsync(Office.EventType.RecipientsChanged, function () { sugerir(); });
     }
     iniciar();
@@ -64,6 +76,11 @@
 
   async function obtenerToken(forzar) {
     if (token && !forzar) { return token; }
+    token = await pedirToken(CONFIG.scope, forzar);
+    return token;
+  }
+
+  async function pedirToken(scope, forzar) {
     if (CONFIG.clientId.indexOf("PENDIENTE") === 0) {
       throw new Error("Falta configurar la app de Microsoft 365 del complemento.");
     }
@@ -79,20 +96,19 @@
     }
     var correo = Office.context.mailbox.userProfile.emailAddress;
     var cuentas = msal.getAllAccounts();
-    var peticion = { scopes: [CONFIG.scope], forceRefresh: !!forzar };
+    var peticion = { scopes: [scope], forceRefresh: !!forzar };
     if (cuentas.length) { peticion.account = cuentas[0]; }
     var r;
     try {
       r = await msal.acquireTokenSilent(peticion);
     } catch (e1) {
       try {
-        r = await msal.ssoSilent({ scopes: [CONFIG.scope], loginHint: correo });
+        r = await msal.ssoSilent({ scopes: [scope], loginHint: correo });
       } catch (e2) {
-        r = await msal.acquireTokenPopup({ scopes: [CONFIG.scope], loginHint: correo });
+        r = await msal.acquireTokenPopup({ scopes: [scope], loginHint: correo });
       }
     }
-    token = r.accessToken;
-    return token;
+    return r.accessToken;
   }
 
   async function api(ruta, reintento) {
@@ -123,6 +139,7 @@
   }
 
   function leerAsunto() {
+    if (lectura) { return Promise.resolve(Office.context.mailbox.item.subject || ""); }
     return promesa(function (cb) { Office.context.mailbox.item.subject.getAsync(cb); })
       .then(function (v) { return v || ""; });
   }
@@ -130,6 +147,15 @@
   async function destinatarios() {
     var item = Office.context.mailbox.item;
     var lista = [];
+    if (lectura) {
+      // Recibido: primero quien lo envía, luego el resto de direcciones
+      [item.from, item.sender].concat(item.to || [], item.cc || []).forEach(function (d) {
+        if (d && d.emailAddress && lista.indexOf(d.emailAddress.toLowerCase()) < 0) {
+          lista.push(d.emailAddress.toLowerCase());
+        }
+      });
+      return lista;
+    }
     for (var campo of ["to", "cc"]) {
       if (!item[campo]) { continue; }
       try {
@@ -167,7 +193,7 @@
     estado("Buscando reservas de los destinatarios…");
     try {
       var r = await api("sugerencias?emails=" + encodeURIComponent(correos.join(",")));
-      var titulo = r.motivo === "contacto" ? "Reservas de estos contactos"
+      var titulo = r.motivo === "contacto" ? (lectura ? "Reservas de quien escribe" : "Reservas de estos contactos")
         : r.motivo === "dominio" ? "Reservas de la misma agencia" : "";
       pintar(r.reservas, titulo, r.reservas.length ? "" : "No hay reservas de estos destinatarios. Búscala arriba.");
     } catch (e) {
@@ -229,7 +255,7 @@
     var partes = separarAsunto(asuntoActual);
     $("prefijo").value = partes.prefijo || leerAjuste("prefijo") || CONFIG.prefijoPorDefecto;
     $("iniciales").value = partes.iniciales || yo.iniciales || (r.iniciales_operador || "").toUpperCase();
-    $("fecha").value = hoy();
+    $("fecha").value = lectura ? fechaRecibido() : hoy();
     $("texto").value = partes.texto || (r.pasajero || r.agencia || "");
     mostrarFormulario(true);
     actualizarVista();
@@ -260,7 +286,7 @@
     var segmentos = [
       limpio($("prefijo").value).toUpperCase(),
       limpio($("fecha").value),
-      partes.letra || "E",
+      lectura ? "R" : (partes.letra || "E"),
       String(elegida.id)
     ].filter(Boolean);
     var ini = limpio($("iniciales").value).toUpperCase();
@@ -281,16 +307,58 @@
       var nuevo = componer();
       if (!CODIGO.test(nuevo)) { throw new Error("El asunto no quedaría con el código de reserva."); }
       if (!/^\d{8}$/.test($("fecha").value.trim())) { throw new Error("La fecha tiene que ser AAAAMMDD."); }
-      await promesa(function (cb) { Office.context.mailbox.item.subject.setAsync(nuevo, cb); });
+      if (lectura) {
+        await cambiarAsuntoRecibido(nuevo);
+      } else {
+        await promesa(function (cb) { Office.context.mailbox.item.subject.setAsync(nuevo, cb); });
+      }
       asuntoActual = nuevo;
       guardarAjuste("prefijo", $("prefijo").value.trim().toUpperCase());
-      aviso("Listo: el correo quedará archivado en la reserva " + elegida.id + ".", false);
+      aviso(lectura
+        ? "Listo: asunto cambiado. Se archivará en la reserva " + elegida.id + " en unos minutos (Outlook puede tardar un momento en mostrar el nuevo asunto)."
+        : "Listo: el correo quedará archivado en la reserva " + elegida.id + ".", false);
       mostrarFormulario(false);
       mostrarActual();
     } catch (e) {
       aviso((e && e.message) || "No se pudo cambiar el asunto.", true);
     } finally {
       boton.disabled = false;
+    }
+  }
+
+  /**
+   * Cambia el asunto de un correo recibido con Microsoft Graph, como la persona que usa
+   * el complemento. Si el correo está en un buzón compartido (aereos@, reservas@...),
+   * se cambia en ese buzón.
+   */
+  async function cambiarAsuntoRecibido(nuevo) {
+    var item = Office.context.mailbox.item;
+    var buzon = "me";
+    if (item.getSharedPropertiesAsync && Office.context.requirements.isSetSupported("Mailbox", "1.8")) {
+      try {
+        var sp = await promesa(function (cb) { item.getSharedPropertiesAsync(cb); });
+        if (sp && sp.targetMailbox) { buzon = "users/" + encodeURIComponent(sp.targetMailbox); }
+      } catch (e) { /* no es un buzón compartido */ }
+    }
+    var id = Office.context.mailbox.convertToRestId(item.itemId, Office.MailboxEnums.RestVersion.v2_0);
+    var url = "https://graph.microsoft.com/v1.0/" + buzon + "/messages/" + encodeURIComponent(id);
+    var intento = async function (forzar) {
+      var t = await pedirToken(CONFIG.scopeGraph, forzar);
+      return fetch(url, {
+        method: "PATCH",
+        headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" },
+        body: JSON.stringify({ subject: nuevo })
+      });
+    };
+    var resp = await intento(false);
+    if (resp.status === 401) { resp = await intento(true); }
+    if (!resp.ok) {
+      var det = "";
+      try { det = ((await resp.json()).error || {}).message || ""; } catch (e) { /* sin detalle */ }
+      if (resp.status === 403) {
+        throw new Error("Microsoft no dejó cambiar el asunto (sin permiso sobre este buzón).");
+      }
+      throw new Error("No se pudo cambiar el asunto (" + resp.status + (det ? ": " + det : "") + ").");
     }
   }
 
@@ -338,6 +406,12 @@
 
   function hoy() {
     var d = new Date();
+    return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+  }
+
+  function fechaRecibido() {
+    var d = Office.context.mailbox.item.dateTimeCreated;
+    if (!(d instanceof Date) || isNaN(d)) { return hoy(); }
     return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
   }
 
