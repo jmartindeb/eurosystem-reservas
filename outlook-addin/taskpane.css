@@ -66,4 +66,6 @@ button:disabled { opacity: .6; cursor: default; }
 .aviso { margin-top: 10px; padding: 8px 10px; border-radius: 4px; font-size: 13px; }
 .aviso.ok { background: var(--marca-suave); color: var(--ok); }
 .aviso.error { background: var(--marca-suave); color: var(--error); }
+.ayuda { font-size: 12px; color: var(--suave); margin-bottom: 4px; }
+.ayuda:empty { display: none; }
 .oculto { display: none; }

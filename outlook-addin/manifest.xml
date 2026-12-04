@@ -11,7 +11,7 @@
            xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0"
            xsi:type="MailApp">
   <Id>81b5bbbb-b28d-4ed6-b5d7-3ab59aaa0343</Id>
-  <Version>1.0.0.1</Version>
+  <Version>1.0.0.2</Version>
   <ProviderName>Eurolatina</ProviderName>
   <DefaultLocale>es-ES</DefaultLocale>
   <DisplayName DefaultValue="Eurosystem Reservas"/>
@@ -37,10 +37,17 @@
         <SourceLocation DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/taskpane.html"/>
       </DesktopSettings>
     </Form>
+    <Form xsi:type="ItemRead">
+      <DesktopSettings>
+        <SourceLocation DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/taskpane.html"/>
+        <RequestedHeight>250</RequestedHeight>
+      </DesktopSettings>
+    </Form>
   </FormSettings>
   <Permissions>ReadWriteItem</Permissions>
   <Rule xsi:type="RuleCollection" Mode="Or">
     <Rule xsi:type="ItemIs" ItemType="Message" FormType="Edit"/>
+    <Rule xsi:type="ItemIs" ItemType="Message" FormType="Read"/>
   </Rule>
   <DisableEntityHighlighting>false</DisableEntityHighlighting>
 
@@ -88,6 +95,30 @@
               </OfficeTab>
             </ExtensionPoint>
 
+            <!-- Botón "Asignar reserva" al leer un correo recibido (cambia el asunto a -R-ID-) -->
+            <ExtensionPoint xsi:type="MessageReadCommandSurface">
+              <OfficeTab id="TabDefault">
+                <Group id="msgReadGroup">
+                  <Label resid="Group.Label"/>
+                  <Control xsi:type="Button" id="msgReadOpenPaneButton">
+                    <Label resid="TaskpaneButton.Label"/>
+                    <Supertip>
+                      <Title resid="TaskpaneButton.Label"/>
+                      <Description resid="TaskpaneButtonRead.Tooltip"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="Icon.16x16"/>
+                      <bt:Image size="32" resid="Icon.32x32"/>
+                      <bt:Image size="80" resid="Icon.80x80"/>
+                    </Icon>
+                    <Action xsi:type="ShowTaskpane">
+                      <SourceLocation resid="Taskpane.Url"/>
+                    </Action>
+                  </Control>
+                </Group>
+              </OfficeTab>
+            </ExtensionPoint>
+
             <!-- Aviso al enviar si el asunto no lleva -E-ID- / -R-ID- -->
             <ExtensionPoint xsi:type="LaunchEvent">
               <LaunchEvents>
@@ -116,6 +147,7 @@
         </bt:ShortStrings>
         <bt:LongStrings>
           <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Busca la reserva en Eurosystem y pone en el asunto el código -E-ID- para que el correo se archive en su carpeta."/>
+          <bt:String id="TaskpaneButtonRead.Tooltip" DefaultValue="Busca la reserva en Eurosystem y cambia el asunto de este correo recibido a -R-ID- para que se archive en su carpeta."/>
         </bt:LongStrings>
       </Resources>
     </VersionOverrides>
