@@ -32,16 +32,18 @@ foreach ($c['mailboxes'] as $mb) {
         $desdeDef = gmdate('Y-m-d\TH:i:s\Z', time() - 86400 * (int)$c['mail_dias_iniciales']);
         $desde = kv_get("mail_desde:$mb", $desdeDef);
         $u = rawurlencode($mb);
-        $url = "/users/$u/messages?\$select=id,subject,internetMessageId,conversationId,receivedDateTime,sentDateTime,isDraft"
-             . '&$filter=' . rawurlencode("receivedDateTime ge $desde")
-             . '&$orderby=receivedDateTime%20asc&$top=50';
+        // Por fecha de modificación (no de recepción): así entran también los correos recibidos
+        // a los que alguien pone después el -R-ID- en el asunto con el complemento de Outlook.
+        $url = "/users/$u/messages?\$select=id,subject,internetMessageId,conversationId,receivedDateTime,sentDateTime,lastModifiedDateTime,isDraft"
+             . '&$filter=' . rawurlencode("lastModifiedDateTime ge $desde")
+             . '&$orderby=lastModifiedDateTime%20asc&$top=50';
         $maxFecha = $desde; $guardados = 0;
         while ($url) {
             [$code, $b] = graph('GET', $url);
             if ($code !== 200) throw new RuntimeException("Listar $mb: HTTP $code $b");
             $j = json_decode($b, true);
             foreach ($j['value'] ?? [] as $m) {
-                if (!empty($m['receivedDateTime']) && $m['receivedDateTime'] > $maxFecha) $maxFecha = $m['receivedDateTime'];
+                if (!empty($m['lastModifiedDateTime']) && $m['lastModifiedDateTime'] > $maxFecha) $maxFecha = $m['lastModifiedDateTime'];
                 if (!empty($m['isDraft'])) continue;
                 $id = id_desde_mensaje($m);
                 if (!$id) continue;
