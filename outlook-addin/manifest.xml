@@ -60,12 +60,6 @@
       </Requirements>
       <Hosts>
         <Host xsi:type="MailHost">
-          <!-- Entorno para el aviso al enviar: HTML en web, Mac y nuevo Outlook; JS en Outlook clásico de Windows -->
-          <Runtimes>
-            <Runtime resid="WebViewRuntime.Url">
-              <Override type="javascript" resid="JSRuntime.Url"/>
-            </Runtime>
-          </Runtimes>
           <DesktopFormFactor>
             <!-- Funciona también al escribir desde buzones compartidos (aereos@, reservas@...). Debe ir el primero. -->
             <SupportsSharedFolders>true</SupportsSharedFolders>
@@ -119,14 +113,6 @@
               </OfficeTab>
             </ExtensionPoint>
 
-            <!-- Aviso al enviar si el asunto no lleva -E-ID- / -R-ID- -->
-            <ExtensionPoint xsi:type="LaunchEvent">
-              <LaunchEvents>
-                <LaunchEvent Type="OnMessageSend" FunctionName="onMessageSendHandler" SendMode="PromptUser"/>
-              </LaunchEvents>
-              <SourceLocation resid="WebViewRuntime.Url"/>
-            </ExtensionPoint>
-
           </DesktopFormFactor>
         </Host>
       </Hosts>
@@ -138,8 +124,8 @@
         </bt:Images>
         <bt:Urls>
           <bt:Url id="Taskpane.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/taskpane.html"/>
-          <bt:Url id="WebViewRuntime.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/commands.html?v=2"/>
-          <bt:Url id="JSRuntime.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/launchevent.js?v=2"/>
+          <bt:Url id="WebViewRuntime.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/commands.html"/>
+          <bt:Url id="JSRuntime.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/launchevent.js"/>
         </bt:Urls>
         <bt:ShortStrings>
           <bt:String id="Group.Label" DefaultValue="Eurosystem"/>
