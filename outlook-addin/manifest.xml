@@ -11,7 +11,7 @@
            xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0"
            xsi:type="MailApp">
   <Id>81b5bbbb-b28d-4ed6-b5d7-3ab59aaa0343</Id>
-  <Version>1.0.0.2</Version>
+  <Version>1.0.0.3</Version>
   <ProviderName>Eurolatina</ProviderName>
   <DefaultLocale>es-ES</DefaultLocale>
   <DisplayName DefaultValue="Eurosystem Reservas"/>
@@ -138,8 +138,8 @@
         </bt:Images>
         <bt:Urls>
           <bt:Url id="Taskpane.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/taskpane.html"/>
-          <bt:Url id="WebViewRuntime.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/commands.html"/>
-          <bt:Url id="JSRuntime.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/launchevent.js"/>
+          <bt:Url id="WebViewRuntime.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/commands.html?v=2"/>
+          <bt:Url id="JSRuntime.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/launchevent.js?v=2"/>
         </bt:Urls>
         <bt:ShortStrings>
           <bt:String id="Group.Label" DefaultValue="Eurosystem"/>

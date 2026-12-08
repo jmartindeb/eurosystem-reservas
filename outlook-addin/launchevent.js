@@ -8,7 +8,25 @@
  */
 var CODIGO_RESERVA = /-\s*[ER]\s*-\s*(\d{4,7})\s*-/i;
 
+// Cuentas que envían sin aviso aunque el asunto no lleve número de reserva
+// (escriben muchos correos que no son de reservas). En minúsculas.
+var SIN_AVISO = ["jmartin@eurolatina.com.ec"];
+
+function cuentaSinAviso() {
+  try {
+    var correo = (Office.context.mailbox.userProfile.emailAddress || "").toLowerCase();
+    for (var i = 0; i < SIN_AVISO.length; i++) {
+      if (SIN_AVISO[i] === correo) { return true; }
+    }
+  } catch (e) { /* sin perfil: se avisa como siempre */ }
+  return false;
+}
+
 function onMessageSendHandler(event) {
+  if (cuentaSinAviso()) {
+    event.completed({ allowEvent: true });
+    return;
+  }
   Office.context.mailbox.item.subject.getAsync({ asyncContext: event }, function (resultado) {
     var ev = resultado.asyncContext;
     if (resultado.status !== Office.AsyncResultStatus.Succeeded) {
