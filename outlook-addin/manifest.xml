@@ -11,7 +11,7 @@
            xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0"
            xsi:type="MailApp">
   <Id>81b5bbbb-b28d-4ed6-b5d7-3ab59aaa0343</Id>
-  <Version>1.0.0.2</Version>
+  <Version>1.0.0.3</Version>
   <ProviderName>Eurolatina</ProviderName>
   <DefaultLocale>es-ES</DefaultLocale>
   <DisplayName DefaultValue="Eurosystem Reservas"/>
@@ -60,12 +60,6 @@
       </Requirements>
       <Hosts>
         <Host xsi:type="MailHost">
-          <!-- Entorno para el aviso al enviar: HTML en web, Mac y nuevo Outlook; JS en Outlook clásico de Windows -->
-          <Runtimes>
-            <Runtime resid="WebViewRuntime.Url">
-              <Override type="javascript" resid="JSRuntime.Url"/>
-            </Runtime>
-          </Runtimes>
           <DesktopFormFactor>
             <!-- Funciona también al escribir desde buzones compartidos (aereos@, reservas@...). Debe ir el primero. -->
             <SupportsSharedFolders>true</SupportsSharedFolders>
@@ -117,14 +111,6 @@
                   </Control>
                 </Group>
               </OfficeTab>
-            </ExtensionPoint>
-
-            <!-- Aviso al enviar si el asunto no lleva -E-ID- / -R-ID- -->
-            <ExtensionPoint xsi:type="LaunchEvent">
-              <LaunchEvents>
-                <LaunchEvent Type="OnMessageSend" FunctionName="onMessageSendHandler" SendMode="PromptUser"/>
-              </LaunchEvents>
-              <SourceLocation resid="WebViewRuntime.Url"/>
             </ExtensionPoint>
 
           </DesktopFormFactor>
