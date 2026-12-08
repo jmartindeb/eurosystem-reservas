@@ -14,6 +14,12 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  *   GET index.php/outlookapi/buscar?q=turisa cuenca  -> por agencia, contacto o pasajero
  *   GET index.php/outlookapi/sugerencias?emails=a@x.com,b@y.com -> reservas de esos contactos
  *   GET index.php/outlookapi/reserva?id=57882        -> una reserva
+ *
+ * Botón "Asignar agencia" (COMERCIAL-MENSAJES). Lo usa toda la empresa, así que estas llamadas
+ * solo exigen el token de Microsoft 365 de Eurolatina, no un usuario de Eurosystem:
+ *   GET index.php/outlookapi/agencias?q=turisa                  -> agencias activas por nombre comercial
+ *   GET index.php/outlookapi/agencias_sugeridas?emails=a@x.com  -> agencias de esos contactos (o de su dominio)
+ *   GET index.php/outlookapi/agencia?nombre=TURISA              -> una agencia por su nombre comercial exacto
  */
 class Outlookapi extends CI_Controller
 {
@@ -58,7 +64,9 @@ class Outlookapi extends CI_Controller
         $q = $this->db->query('SELECT id_usuario, nombre_usuario, iniciales_usuario FROM usuario
                                WHERE LOWER(correo) = ? AND estado = 1 ORDER BY id_usuario LIMIT 1', array($correo));
         $this->usuario = $q ? $q->row_array() : null;
-        if (!$this->usuario && $this->config->item('outlook_require_usuario')) {
+        $abiertas = array('agencias', 'agencias_sugeridas', 'agencia');
+        $metodo = strtolower((string) $this->router->fetch_method());
+        if (!$this->usuario && $this->config->item('outlook_require_usuario') && !in_array($metodo, $abiertas, true)) {
             log_message('error', 'Outlookapi: ' . $correo . ' no tiene usuario en Eurosystem');
             $this->salir(403, array('error' => 'Tu cuenta (' . $correo . ') no tiene usuario en Eurosystem.'));
         }
@@ -142,6 +150,88 @@ class Outlookapi extends CI_Controller
         $r = $this->consultar('R.id_reserva = ?', array((int) $this->input->get('id')), 1);
         if (!$r) { $this->salir(404, array('error' => 'No existe esa reserva.')); }
         $this->salir(200, array('reserva' => $r[0]));
+    }
+
+    /* ---------------- Agencias (COMERCIAL-MENSAJES) ---------------- */
+
+    public function agencias()
+    {
+        $q = mb_substr(preg_replace('/\s+/', ' ', trim((string) $this->input->get('q'))), 0, 80);
+        if ($q === '') { $this->salir(200, array('agencias' => array())); }
+        $where = array();
+        $params = array();
+        // Cada palabra tiene que aparecer en el nombre comercial o en la razón social.
+        foreach (array_slice(explode(' ', $q), 0, 5) as $palabra) {
+            $l = '%' . $this->like($palabra) . '%';
+            $where[] = '(C.nombre_cliente LIKE ? OR C.razon_social LIKE ?)';
+            array_push($params, $l, $l);
+        }
+        $params[] = $q;
+        $this->salir(200, array('agencias' => $this->consultarAgencias(implode(' AND ', $where), $params,
+            'ORDER BY (C.nombre_cliente = ?) DESC, C.nombre_cliente')));
+    }
+
+    public function agencias_sugeridas()
+    {
+        $emails = array();
+        foreach (explode(',', (string) $this->input->get('emails')) as $e) {
+            $e = strtolower(trim($e));
+            if (filter_var($e, FILTER_VALIDATE_EMAIL) && strpos($e, '@eurolatina') === false) { $emails[$e] = true; }
+        }
+        $emails = array_slice(array_keys($emails), 0, 20);
+        if (!$emails) { $this->salir(200, array('agencias' => array(), 'motivo' => '')); }
+        $marcas = implode(',', array_fill(0, count($emails), '?'));
+        $sub = "SELECT CO.cliente_contacto FROM contacto CO WHERE CO.proveedor_contacto = 0 AND LOWER(CO.email_contacto) IN ($marcas)";
+        $r = $this->consultarAgencias("C.id_cliente IN ($sub)", $emails, 'ORDER BY C.nombre_cliente');
+        $motivo = 'contacto';
+        if (!$r) {
+            $ignorar = $this->config->item('outlook_dominios_ignorados');
+            $w = array();
+            $p = array();
+            foreach ($emails as $e) {
+                $d = substr(strrchr($e, '@'), 1);
+                if (in_array($d, $ignorar, true)) { continue; }
+                $w[] = 'CO.email_contacto LIKE ?';
+                $p[] = '%@' . $this->like($d);
+            }
+            if ($w) {
+                $sub = 'SELECT CO.cliente_contacto FROM contacto CO WHERE CO.proveedor_contacto = 0 AND (' . implode(' OR ', $w) . ')';
+                $r = $this->consultarAgencias("C.id_cliente IN ($sub)", $p, 'ORDER BY C.nombre_cliente');
+                $motivo = 'dominio';
+            }
+        }
+        $this->salir(200, array('agencias' => $r, 'motivo' => $r ? $motivo : ''));
+    }
+
+    public function agencia()
+    {
+        $n = trim(preg_replace('/\s+/', ' ', (string) $this->input->get('nombre')));
+        $r = $n === '' ? array() : $this->consultarAgencias('C.nombre_cliente = ?', array($n), 'ORDER BY C.id_cliente', 1, false);
+        if (!$r) { $this->salir(404, array('error' => 'No hay ninguna agencia con ese nombre en el CRM.')); }
+        $this->salir(200, array('agencia' => $r[0]));
+    }
+
+    /** Agencias del CRM (tabla cliente). nombre = nombre comercial, que es lo que va en el asunto. */
+    private function consultarAgencias($where, $params, $orden, $limite = self::LIMITE, $soloActivas = true)
+    {
+        $sql = "SELECT C.id_cliente AS id, TRIM(C.nombre_cliente) AS nombre, C.razon_social AS razon_social,
+                       CI.nombre_ciudad AS ciudad
+                FROM cliente C
+                LEFT JOIN ciudad CI ON CI.id_ciudad = C.ciudad_cliente
+                WHERE TRIM(IFNULL(C.nombre_cliente, '')) <> ''" . ($soloActivas ? ' AND C.estado = 1' : '') . " AND $where
+                $orden
+                LIMIT " . (int) $limite;
+        $q = $this->db->query($sql, $params);
+        if ($q === false) {
+            log_message('error', 'Outlookapi: error de consulta de agencias');
+            $this->salir(500, array('error' => 'Error al consultar las agencias.'));
+        }
+        $out = array();
+        foreach ($q->result_array() as $f) {
+            $f['id'] = (int) $f['id'];
+            $out[] = $f;
+        }
+        return $out;
     }
 
     /* ------------------------------------------------------------------ */

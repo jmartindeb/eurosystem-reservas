@@ -11,11 +11,11 @@
            xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0"
            xsi:type="MailApp">
   <Id>81b5bbbb-b28d-4ed6-b5d7-3ab59aaa0343</Id>
-  <Version>1.0.0.3</Version>
+  <Version>1.0.0.4</Version>
   <ProviderName>Eurolatina</ProviderName>
   <DefaultLocale>es-ES</DefaultLocale>
   <DisplayName DefaultValue="Eurosystem Reservas"/>
-  <Description DefaultValue="Asigna los correos a una reserva de Eurosystem escribiendo el código -E-ID- en el asunto, y avisa al enviar si falta."/>
+  <Description DefaultValue="Asigna los correos a una reserva de Eurosystem (código -E-ID- en el asunto) o a una agencia del CRM (AGENCIA-AAAAMMDD-E|R) para que se archiven."/>
   <IconUrl DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/assets/icon-64.png"/>
   <HighResolutionIconUrl DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/assets/icon-128.png"/>
   <SupportUrl DefaultValue="https://eurosystem.eurolatina.travel/Reservas/"/>
@@ -85,6 +85,21 @@
                       <SourceLocation resid="Taskpane.Url"/>
                     </Action>
                   </Control>
+                  <Control xsi:type="Button" id="msgComposeAgenciaButton">
+                    <Label resid="AgenciaButton.Label"/>
+                    <Supertip>
+                      <Title resid="AgenciaButton.Label"/>
+                      <Description resid="AgenciaButton.Tooltip"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="Icon.16x16"/>
+                      <bt:Image size="32" resid="Icon.32x32"/>
+                      <bt:Image size="80" resid="Icon.80x80"/>
+                    </Icon>
+                    <Action xsi:type="ShowTaskpane">
+                      <SourceLocation resid="Agencia.Url"/>
+                    </Action>
+                  </Control>
                 </Group>
               </OfficeTab>
             </ExtensionPoint>
@@ -109,6 +124,21 @@
                       <SourceLocation resid="Taskpane.Url"/>
                     </Action>
                   </Control>
+                  <Control xsi:type="Button" id="msgReadAgenciaButton">
+                    <Label resid="AgenciaButton.Label"/>
+                    <Supertip>
+                      <Title resid="AgenciaButton.Label"/>
+                      <Description resid="AgenciaButtonRead.Tooltip"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="Icon.16x16"/>
+                      <bt:Image size="32" resid="Icon.32x32"/>
+                      <bt:Image size="80" resid="Icon.80x80"/>
+                    </Icon>
+                    <Action xsi:type="ShowTaskpane">
+                      <SourceLocation resid="Agencia.Url"/>
+                    </Action>
+                  </Control>
                 </Group>
               </OfficeTab>
             </ExtensionPoint>
@@ -124,16 +154,20 @@
         </bt:Images>
         <bt:Urls>
           <bt:Url id="Taskpane.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/taskpane.html"/>
+          <bt:Url id="Agencia.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/agencia.html"/>
           <bt:Url id="WebViewRuntime.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/commands.html"/>
           <bt:Url id="JSRuntime.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin/launchevent.js"/>
         </bt:Urls>
         <bt:ShortStrings>
           <bt:String id="Group.Label" DefaultValue="Eurosystem"/>
           <bt:String id="TaskpaneButton.Label" DefaultValue="Asignar reserva"/>
+          <bt:String id="AgenciaButton.Label" DefaultValue="Asignar agencia"/>
         </bt:ShortStrings>
         <bt:LongStrings>
           <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Busca la reserva en Eurosystem y pone en el asunto el código -E-ID- para que el correo se archive en su carpeta."/>
           <bt:String id="TaskpaneButtonRead.Tooltip" DefaultValue="Busca la reserva en Eurosystem y cambia el asunto de este correo recibido a -R-ID- para que se archive en su carpeta."/>
+          <bt:String id="AgenciaButton.Tooltip" DefaultValue="Busca la agencia en el CRM y pone en el asunto AGENCIA-AAAAMMDD-E para que el correo se archive en su carpeta de COMERCIAL."/>
+          <bt:String id="AgenciaButtonRead.Tooltip" DefaultValue="Busca la agencia en el CRM y cambia el asunto de este correo a AGENCIA-AAAAMMDD-R (o E si es enviado) para que se archive en su carpeta de COMERCIAL."/>
         </bt:LongStrings>
       </Resources>
     </VersionOverrides>

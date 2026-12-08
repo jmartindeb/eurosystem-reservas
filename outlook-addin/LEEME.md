@@ -7,11 +7,18 @@ Funciona en Outlook de escritorio (clásico y nuevo), Outlook en la web y Mac.
 - **Asignar reserva:** abre un panel que propone las reservas de los destinatarios (por el correo del contacto de la reserva o, si no, por el dominio de la agencia) y permite buscar por número, agencia, contacto o pasajero. Al elegir una, escribe el asunto con el formato `PREFIJO-AAAAMMDD-E-ID-INICIALES-texto` (por ejemplo `OPERACIONES-20261203-E-57882-PV-GPO x 22`). Si el asunto ya lleva un código, solo cambia la reserva y conserva el texto y los `RE:`.
 - **Aviso al enviar:** si el asunto no lleva `-E-ID-` ni `-R-ID-`, Outlook avisa y ofrece el botón **Asignar reserva**. Se puede enviar igualmente (modo *PromptUser*).
 
+## Asignar agencia (COMERCIAL-MENSAJES)
+- Botón **Asignar agencia**, al redactar y al leer. Propone la agencia por el correo de los contactos (o su dominio) y permite buscarla por nombre comercial. Escribe el asunto `AGENCIA-AAAAMMDD-E|R-texto` (por ejemplo `TURISA-20261208-E-Tarifas 2027`), con el nombre comercial tal como está en el CRM.
+- En un correo ya recibido o enviado cambia el asunto con Graph, igual que *Asignar reserva*. Propone R si viene de fuera y E si lo envió alguien de Eurolatina; se puede cambiar.
+- El archivador comercial (repo `archivo-correos`, carpeta `comercial/`) guarda esos correos en SharePoint COMERCIAL › CLIENTES › REGISTRO-GENERAL › Agencia.
+- Lo usa toda la empresa: las llamadas `agencias`, `agencias_sugeridas` y `agencia` de la API solo piden el token de Microsoft 365 de Eurolatina, no un usuario de Eurosystem. Hay que **asignar el complemento a todos** en Aplicaciones integradas.
+
 ## Piezas
 | Archivo | Para qué |
 |---|---|
 | `manifest.xml` | Manifiesto que se carga en el Centro de administración de Microsoft 365 |
 | `taskpane.html/.js/.css` | Panel "Asignar reserva" |
+| `agencia.html/.js` | Panel "Asignar agencia" (usa `taskpane.css`) |
 | `commands.html`, `launchevent.js` | Aviso al enviar (Smart Alerts) |
 | `vendor/msal-browser-4.30.0.min.js` | Biblioteca de Microsoft para el inicio de sesión (copiada tal cual de npm) |
 | `../application/controllers/Outlookapi.php` | API de solo lectura que consulta las reservas |

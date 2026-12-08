@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge">
+  <title>Asignar agencia</title>
+  <link rel="stylesheet" href="taskpane.css?v=3">
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script src="vendor/msal-browser-4.30.0.min.js"></script>
+  <script src="agencia.js?v=1" defer></script>
+</head>
+<body>
+  <header>
+    <div class="titulo">Asignar agencia</div>
+    <div id="usuario" class="usuario"></div>
+  </header>
+
+  <section id="actual" class="actual oculto"></section>
+
+  <section class="busqueda">
+    <label for="q">Buscar la agencia por su nombre comercial</label>
+    <input id="q" type="search" autocomplete="off" placeholder="Turisa, Metropolitan…">
+  </section>
+
+  <div id="estado" class="estado">Cargando…</div>
+  <div id="titulo-lista" class="titulo-lista"></div>
+  <ul id="lista" class="lista"></ul>
+
+  <section id="formulario" class="formulario oculto">
+    <div class="fila dos">
+      <div>
+        <label for="fecha">Fecha</label>
+        <input id="fecha" maxlength="8" autocomplete="off">
+      </div>
+      <div>
+        <label for="tipo">Tipo</label>
+        <select id="tipo">
+          <option value="E">E · Enviado</option>
+          <option value="R">R · Recibido</option>
+        </select>
+      </div>
+    </div>
+    <div class="fila">
+      <label for="texto">Texto del asunto</label>
+      <input id="texto" autocomplete="off">
+    </div>
+    <div class="fila">
+      <label>Asunto que quedará</label>
+      <div id="vista" class="vista"></div>
+    </div>
+    <div class="ayuda">Se archivará en SharePoint COMERCIAL › CLIENTES › REGISTRO-GENERAL › carpeta de la agencia.</div>
+    <button id="aplicar" type="button" class="primario">Poner en el asunto</button>
+    <button id="cancelar" type="button" class="secundario">Elegir otra</button>
+  </section>
+
+  <div id="aviso" class="aviso oculto"></div>
+</body>
+</html>
