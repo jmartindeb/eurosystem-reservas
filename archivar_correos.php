@@ -8,12 +8,24 @@ require __DIR__ . '/lib.php';
 $lock = lock_or_exit('correos');
 $c = cfg();
 
-function nombre_archivo(array $m, int $id): string {
+/** Nombre del .eml: "AAAAMMDD-HHMMSS asunto.eml". Solo si en la carpeta ya hay un archivo con ese
+ *  nombre (otro correo con la misma fecha y asunto) se añade el código corto " [xxxxxxxx]". */
+function nombre_archivo(array $m, string $carpeta): string {
     $fecha = gmdate('Ymd-His', strtotime($m['receivedDateTime'] ?? $m['sentDateTime'] ?? 'now'));
     $asunto = preg_replace('/[^\p{L}\p{N} ._-]+/u', '', (string)($m['subject'] ?? ''));
     $asunto = trim(mb_substr(preg_replace('/\s+/', ' ', $asunto), 0, 80));
+    $nombre = "$fecha $asunto.eml";
+    if (!existe_en_drive("$carpeta/$nombre")) return $nombre;
     $hash = substr(sha1($m['internetMessageId'] ?? $m['id']), 0, 8);
     return "$fecha $asunto [$hash].eml";
+}
+
+function existe_en_drive(string $relPath): bool {
+    $user = rawurlencode(cfg()['drive_user']);
+    [$code, $b] = graph('GET', "/users/$user/drive/root:/" . enc_path($relPath) . ':?$select=id');
+    if ($code === 200) return true;
+    if ($code === 404) return false;
+    throw new RuntimeException("Comprobar $relPath: HTTP $code $b");
 }
 
 function id_desde_mensaje(array $m): ?int {
@@ -57,7 +69,8 @@ foreach ($c['mailboxes'] as $mb) {
 
                 $ruta = crear_carpeta_reserva($id); // usa la existente (ID-...) o la crea
                 $sub = trim((string)($c['subfolder_mail'] ?? ''), '/');
-                $archivo = $ruta . '/' . ($sub !== '' ? "$sub/" : '') . nombre_archivo($m, $id);
+                $carpeta = $ruta . ($sub !== '' ? "/$sub" : '');
+                $archivo = $carpeta . '/' . nombre_archivo($m, $carpeta);
                 subir_archivo($archivo, $mime);
                 try {
                     [$code, $b] = graph('GET', "/users/$u/messages/" . rawurlencode($m['id']) . '?$select=' . MSG_SELECT);
