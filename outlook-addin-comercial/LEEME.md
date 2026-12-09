@@ -5,7 +5,7 @@ Complemento **aparte** de "Eurosystem Reservas": los correos comerciales y los d
 | | Eurosystem Reservas (`../outlook-addin/`) | Eurosystem Comercial (esta carpeta) |
 |---|---|---|
 | Botón | Asignar reserva | Asignar agencia |
-| Asunto | `PREFIJO-AAAAMMDD-E\|R-<nº reserva>-INICIALES-texto` | `COM-AGENCIA-AAAAMMDD-E\|R-texto` (sin nº de reserva; hasta el 31-01-2027 se acepta también sin `COM-`) |
+| Asunto | `PREFIJO-AAAAMMDD-E\|R-<nº reserva>-INICIALES-texto` | `COM-AGENCIA-AAAAMMDD-E\|R-texto` (sin nº de reserva; desde el 09-12-2026 sin `COM-` no se archiva) |
 | Archivo | `archivo-reservas` → carpeta de la reserva | `archivo-comercial` → SharePoint COMERCIAL › CLIENTES › REGISTRO-GENERAL › Agencia |
 | Para quién | Operaciones | Toda la empresa |
 

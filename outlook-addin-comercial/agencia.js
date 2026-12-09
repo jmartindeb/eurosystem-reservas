@@ -199,6 +199,11 @@
         + "Si es comercial, elige la agencia y se cambiará a COM.";
       return;
     }
+    if (p.codigo !== "COM") {
+      caja.textContent = "Este asunto tiene el formato antiguo, sin COM: no se archivará. "
+        + "Elige la agencia y se pondrá con COM.";
+      return;
+    }
     try {
       var a = (await api("agencia?nombre=" + encodeURIComponent(p.agencia))).agencia;
       caja.textContent = "Este correo ya está asignado a " + a.nombre + ". Puedes cambiarla eligiendo otra.";
