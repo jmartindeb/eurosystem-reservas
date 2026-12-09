@@ -13,7 +13,7 @@ Complemento **aparte** de "Eurosystem Reservas": los correos comerciales y los d
 Segundo botón del mismo complemento, para PROVEEDORES-MENSAJES (`archivo-correos/proveedores`):
 - Pone el asunto `PRV-PROVEEDOR-AAAAMMDD-E|R-texto`, con `PROVEEDOR` = nombre del proveedor en el CRM (`proveedor.nombre_proveedor`), en mayúsculas.
 - Propone el proveedor por los contactos del correo (`contacto.proveedor_contacto`) o su dominio, y permite buscarlo por nombre o razón social. Solo proveedores activos.
-- Si el texto lleva un número de reserva se deja: el correo se archiva en el proveedor y también en la reserva.
+- Los correos de proveedor de una reserva (número de reserva tras E/R) se archivan solo en la reserva: el panel avisa y no deja poner PRV con número de reserva.
 - Archivo: SharePoint PRODUCTO › PROVEEDORES › Proveedor, y pestaña **Mensajes** de la ficha del proveedor en el CRM. Solo correos desde el 09-12-2026.
 - Piezas: `proveedor.html/.js` (copia de `agencia.*`) y API `../index.php/outlookapi/` (`proveedores`, `proveedores_sugeridos`, `proveedor`).
 - Para activarlo: desplegar y, en el Centro de administración de Microsoft 365 › Aplicaciones integradas, **actualizar** "Eurosystem Comercial" con el mismo manifiesto (versión 1.0.0.1).

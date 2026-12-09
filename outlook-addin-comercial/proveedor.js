@@ -23,7 +23,8 @@
 
   // Mismas reglas que el archivador (proveedores/asunto.php)
   var ESTRUCTURA = /^\s*(.+?)\s*-\s*(20\d{6})\s*-\s*([ER])\s*(?:-\s*([\s\S]*))?$/i;
-  // Número de reserva tras E|R (5 a 7 cifras): el correo se archiva en el proveedor y también en la reserva.
+  // Asunto de RESERVAS: tras E|R va el número de reserva (5 a 7 cifras). Ese correo de proveedor lo archiva
+  // archivo-reservas en la reserva y NO va a la carpeta del proveedor (misma regla que es_asunto_reserva() en asunto.php).
   var NUM_RESERVA = /^(\d{5,7})(?!\d)/;
   // Código de tipo al principio: COM = comercial (otro archivador), PRV = proveedores. Reservas no lleva código.
   var CODIGO = /^\s*(COM|PRV)\s*-\s*/i;
@@ -193,10 +194,14 @@
       return;
     }
     var res = (p.texto || "").match(NUM_RESERVA);
+    if (res) {
+      caja.textContent = "Este correo es de la reserva " + res[1] + ": se archiva en la reserva, no en la carpeta del proveedor. "
+        + "Si es un correo general del proveedor, elígelo y quita el número de reserva del texto.";
+      return;
+    }
     try {
       var a = (await api("proveedor?nombre=" + encodeURIComponent(p.proveedor))).proveedor;
-      caja.textContent = "Este correo ya está asignado a " + a.nombre + ". Puedes cambiarlo eligiendo otro."
-        + (res ? " Lleva la reserva " + res[1] + ": se archiva también en la reserva." : "");
+      caja.textContent = "Este correo ya está asignado a " + a.nombre + ". Puedes cambiarlo eligiendo otro.";
     } catch (e) {
       caja.textContent = "El asunto empieza por «PRV-" + p.proveedor + "», pero no es un proveedor del CRM: no se archivará.";
     }
@@ -307,6 +312,9 @@
       var f = $("fecha").value.trim();
       var d = new Date(+f.slice(0, 4), +f.slice(4, 6) - 1, +f.slice(6, 8));
       if (!/^20\d{6}$/.test(f) || d.getDate() !== +f.slice(6, 8)) { throw new Error("La fecha tiene que ser AAAAMMDD."); }
+      if (NUM_RESERVA.test($("texto").value.trim())) {
+        throw new Error("El texto empieza por un número de reserva: ese correo se archiva en la reserva, no en la carpeta del proveedor. Quita el número del texto o usa «Asignar reserva».");
+      }
       var nuevo = componer();
       if (lectura) {
         await cambiarAsuntoGuardado(nuevo);
