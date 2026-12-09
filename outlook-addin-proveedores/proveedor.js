@@ -1,5 +1,5 @@
 /*
- * Panel "Asignar proveedor" del complemento de Outlook "Eurosystem Comercial" (PROVEEDORES-MENSAJES).
+ * Panel "Asignar proveedor" del complemento de Outlook "Eurosystem Proveedores" (PROVEEDORES-MENSAJES).
  * Copia de agencia.js (Asignar agencia) para proveedores.
  *
  * Pone el asunto PRV-PROVEEDOR-AAAAMMDD-E|R-texto (PRV = proveedores; PROVEEDOR en mayúsculas), donde PROVEEDOR es el

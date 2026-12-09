@@ -2,7 +2,7 @@
 <!--
   Complemento de Outlook "Eurosystem Comercial" (Eurolatina). Aparte de "Eurosystem Reservas":
   los asuntos y los archivos de COMERCIAL son otros (COM-AGENCIA-AAAAMMDD-E|R-texto → SharePoint COMERCIAL).
-  Desde 1.0.0.1 incluye también "Asignar proveedor" (PRV-PROVEEDOR-AAAAMMDD-E|R-texto → SharePoint PRODUCTO/PROVEEDORES).
+  "Asignar proveedor" está en su propio complemento, "Eurosystem Proveedores" (outlook-addin-proveedores).
   Se instala para TODA la empresa desde el Centro de administración de Microsoft 365 >
   Configuración > Aplicaciones integradas > Cargar aplicaciones personalizadas.
   Si cambias este archivo, sube <Version> y vuelve a cargarlo allí.
@@ -13,11 +13,11 @@
            xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0"
            xsi:type="MailApp">
   <Id>651247ac-b2a2-451e-9108-49e7b4b814aa</Id>
-  <Version>1.0.0.1</Version>
+  <Version>1.0.0.2</Version>
   <ProviderName>Eurolatina</ProviderName>
   <DefaultLocale>es-ES</DefaultLocale>
   <DisplayName DefaultValue="Eurosystem Comercial"/>
-  <Description DefaultValue="Asigna los correos a una agencia (COM-AGENCIA-AAAAMMDD-E|R) o a un proveedor (PRV-PROVEEDOR-AAAAMMDD-E|R) del CRM para que se archiven en SharePoint."/>
+  <Description DefaultValue="Asigna los correos comerciales a una agencia del CRM (asunto COM-AGENCIA-AAAAMMDD-E|R-texto) para que se archiven en SharePoint COMERCIAL."/>
   <IconUrl DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin-comercial/assets/icon-64.png"/>
   <HighResolutionIconUrl DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin-comercial/assets/icon-128.png"/>
   <SupportUrl DefaultValue="https://eurosystem.eurolatina.travel/Reservas/"/>
@@ -87,21 +87,6 @@
                       <SourceLocation resid="Agencia.Url"/>
                     </Action>
                   </Control>
-                  <Control xsi:type="Button" id="comercialComposeProveedorButton">
-                    <Label resid="ProveedorButton.Label"/>
-                    <Supertip>
-                      <Title resid="ProveedorButton.Label"/>
-                      <Description resid="ProveedorButton.Tooltip"/>
-                    </Supertip>
-                    <Icon>
-                      <bt:Image size="16" resid="Icon.16x16"/>
-                      <bt:Image size="32" resid="Icon.32x32"/>
-                      <bt:Image size="80" resid="Icon.80x80"/>
-                    </Icon>
-                    <Action xsi:type="ShowTaskpane">
-                      <SourceLocation resid="Proveedor.Url"/>
-                    </Action>
-                  </Control>
                 </Group>
               </OfficeTab>
             </ExtensionPoint>
@@ -126,21 +111,6 @@
                       <SourceLocation resid="Agencia.Url"/>
                     </Action>
                   </Control>
-                  <Control xsi:type="Button" id="comercialReadProveedorButton">
-                    <Label resid="ProveedorButton.Label"/>
-                    <Supertip>
-                      <Title resid="ProveedorButton.Label"/>
-                      <Description resid="ProveedorButtonRead.Tooltip"/>
-                    </Supertip>
-                    <Icon>
-                      <bt:Image size="16" resid="Icon.16x16"/>
-                      <bt:Image size="32" resid="Icon.32x32"/>
-                      <bt:Image size="80" resid="Icon.80x80"/>
-                    </Icon>
-                    <Action xsi:type="ShowTaskpane">
-                      <SourceLocation resid="Proveedor.Url"/>
-                    </Action>
-                  </Control>
                 </Group>
               </OfficeTab>
             </ExtensionPoint>
@@ -156,19 +126,15 @@
         </bt:Images>
         <bt:Urls>
           <bt:Url id="Agencia.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin-comercial/agencia.html"/>
-          <bt:Url id="Proveedor.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin-comercial/proveedor.html"/>
           <bt:Url id="Commands.Url" DefaultValue="https://eurosystem.eurolatina.travel/Reservas/outlook-addin-comercial/commands.html"/>
         </bt:Urls>
         <bt:ShortStrings>
           <bt:String id="Group.Label" DefaultValue="Eurosystem Comercial"/>
           <bt:String id="AgenciaButton.Label" DefaultValue="Asignar agencia"/>
-          <bt:String id="ProveedorButton.Label" DefaultValue="Asignar proveedor"/>
         </bt:ShortStrings>
         <bt:LongStrings>
           <bt:String id="AgenciaButton.Tooltip" DefaultValue="Busca la agencia en el CRM y pone en el asunto AGENCIA-AAAAMMDD-E para que el correo se archive en su carpeta de COMERCIAL."/>
           <bt:String id="AgenciaButtonRead.Tooltip" DefaultValue="Busca la agencia en el CRM y cambia el asunto de este correo a AGENCIA-AAAAMMDD-R (o E si es enviado) para que se archive en su carpeta de COMERCIAL."/>
-          <bt:String id="ProveedorButton.Tooltip" DefaultValue="Busca el proveedor en el CRM y pone en el asunto PRV-PROVEEDOR-AAAAMMDD-E para que el correo se archive en su carpeta de PRODUCTO › PROVEEDORES."/>
-          <bt:String id="ProveedorButtonRead.Tooltip" DefaultValue="Busca el proveedor en el CRM y cambia el asunto de este correo a PRV-PROVEEDOR-AAAAMMDD-R (o E si es enviado) para que se archive en su carpeta de PRODUCTO › PROVEEDORES."/>
         </bt:LongStrings>
       </Resources>
     </VersionOverrides>
