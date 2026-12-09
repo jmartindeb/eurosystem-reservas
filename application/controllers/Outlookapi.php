@@ -234,6 +234,90 @@ class Outlookapi extends CI_Controller
         return $out;
     }
 
+    /* ---------------- Proveedores (PROVEEDORES-MENSAJES) ---------------- */
+
+    public function proveedores()
+    {
+        $q = mb_substr(preg_replace('/\s+/', ' ', trim((string) $this->input->get('q'))), 0, 80);
+        if ($q === '') { $this->salir(200, array('proveedores' => array())); }
+        $where = array();
+        $params = array();
+        // Cada palabra tiene que aparecer en el nombre o en la razón social.
+        foreach (array_slice(explode(' ', $q), 0, 5) as $palabra) {
+            $l = '%' . $this->like($palabra) . '%';
+            $where[] = '(P.nombre_proveedor LIKE ? OR P.razon_social LIKE ?)';
+            array_push($params, $l, $l);
+        }
+        $params[] = $q;
+        $this->salir(200, array('proveedores' => $this->consultarProveedores(implode(' AND ', $where), $params,
+            'ORDER BY (P.nombre_proveedor = ?) DESC, P.nombre_proveedor')));
+    }
+
+    /** Proveedores de los contactos del correo (contacto.proveedor_contacto) o, si no hay, del mismo dominio. */
+    public function proveedores_sugeridos()
+    {
+        $emails = array();
+        foreach (explode(',', (string) $this->input->get('emails')) as $e) {
+            $e = strtolower(trim($e));
+            if (filter_var($e, FILTER_VALIDATE_EMAIL) && strpos($e, '@eurolatina') === false) { $emails[$e] = true; }
+        }
+        $emails = array_slice(array_keys($emails), 0, 20);
+        if (!$emails) { $this->salir(200, array('proveedores' => array(), 'motivo' => '')); }
+        $marcas = implode(',', array_fill(0, count($emails), '?'));
+        $sub = "SELECT CO.proveedor_contacto FROM contacto CO WHERE CO.proveedor_contacto > 0 AND LOWER(CO.email_contacto) IN ($marcas)";
+        $r = $this->consultarProveedores("P.id_proveedor IN ($sub)", $emails, 'ORDER BY P.nombre_proveedor');
+        $motivo = 'contacto';
+        if (!$r) {
+            $ignorar = $this->config->item('outlook_dominios_ignorados');
+            $w = array();
+            $p = array();
+            foreach ($emails as $e) {
+                $d = substr(strrchr($e, '@'), 1);
+                if (in_array($d, $ignorar, true)) { continue; }
+                $w[] = 'CO.email_contacto LIKE ?';
+                $p[] = '%@' . $this->like($d);
+            }
+            if ($w) {
+                $sub = 'SELECT CO.proveedor_contacto FROM contacto CO WHERE CO.proveedor_contacto > 0 AND (' . implode(' OR ', $w) . ')';
+                $r = $this->consultarProveedores("P.id_proveedor IN ($sub)", $p, 'ORDER BY P.nombre_proveedor');
+                $motivo = 'dominio';
+            }
+        }
+        $this->salir(200, array('proveedores' => $r, 'motivo' => $r ? $motivo : ''));
+    }
+
+    public function proveedor()
+    {
+        $n = trim(preg_replace('/\s+/', ' ', (string) $this->input->get('nombre')));
+        $r = $n === '' ? array() : $this->consultarProveedores('P.nombre_proveedor = ?', array($n), 'ORDER BY P.id_proveedor', 1, false);
+        if (!$r) { $this->salir(404, array('error' => 'No hay ningún proveedor con ese nombre en el CRM.')); }
+        $this->salir(200, array('proveedor' => $r[0]));
+    }
+
+    /** Proveedores del CRM (tabla proveedor). nombre = nombre_proveedor, que es lo que va en el asunto. */
+    private function consultarProveedores($where, $params, $orden, $limite = self::LIMITE, $soloActivos = true)
+    {
+        $sql = "SELECT P.id_proveedor AS id, TRIM(P.nombre_proveedor) AS nombre, P.razon_social AS razon_social,
+                       CI.nombre_ciudad AS ciudad
+                FROM proveedor P
+                LEFT JOIN zona Z ON Z.id_zona = P.zona_proveedor
+                LEFT JOIN ciudad CI ON CI.id_ciudad = Z.id_ciudad
+                WHERE TRIM(IFNULL(P.nombre_proveedor, '')) <> ''" . ($soloActivos ? ' AND P.estado = 1' : '') . " AND $where
+                $orden
+                LIMIT " . (int) $limite;
+        $q = $this->db->query($sql, $params);
+        if ($q === false) {
+            log_message('error', 'Outlookapi: error de consulta de proveedores');
+            $this->salir(500, array('error' => 'Error al consultar los proveedores.'));
+        }
+        $out = array();
+        foreach ($q->result_array() as $f) {
+            $f['id'] = (int) $f['id'];
+            $out[] = $f;
+        }
+        return $out;
+    }
+
     /* ------------------------------------------------------------------ */
 
     private function consultar($where, $params, $limite = self::LIMITE)
