@@ -2,7 +2,7 @@
  * Panel "Asignar agencia" del complemento de Outlook "Eurosystem Comercial" (COMERCIAL-MENSAJES).
  * Es un complemento aparte de "Eurosystem Reservas": los asuntos y los archivos de reservas son otros.
  *
- * Pone el asunto COM-AGENCIA-AAAAMMDD-E|R-texto (COM = comercial), donde AGENCIA es el nombre comercial de la agencia
+ * Pone el asunto COM-AGENCIA-AAAAMMDD-E|R-texto (COM = comercial; AGENCIA en mayúsculas), donde AGENCIA es el nombre comercial de la agencia
  * en el CRM. El archivador comercial guarda en SharePoint (COMERCIAL/CLIENTES/REGISTRO-GENERAL/<Agencia>)
  * los correos con ese asunto, recibidos o enviados; los demás se ignoran.
  *
@@ -297,7 +297,7 @@
     var p = separarAsunto(asuntoActual);
     var limpio = function (s) { return s.replace(/\s+/g, " ").trim(); };
     var texto = textoLibre(limpio($("texto").value), elegida.nombre);
-    return p.respuesta + ["COM", limpio(elegida.nombre), limpio($("fecha").value), $("tipo").value].join("-") + (texto ? "-" + texto : "");
+    return p.respuesta + ["COM", limpio(elegida.nombre).toUpperCase(), limpio($("fecha").value), $("tipo").value].join("-") + (texto ? "-" + texto : "");
   }
 
   function actualizarVista() {
