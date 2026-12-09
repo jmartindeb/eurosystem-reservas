@@ -5,12 +5,12 @@ Complemento **aparte** de "Eurosystem Reservas": los correos comerciales y los d
 | | Eurosystem Reservas (`../outlook-addin/`) | Eurosystem Comercial (esta carpeta) |
 |---|---|---|
 | Botón | Asignar reserva | Asignar agencia |
-| Asunto | `PREFIJO-AAAAMMDD-E\|R-<nº reserva>-INICIALES-texto` | `AGENCIA-AAAAMMDD-E\|R-texto` (sin nº de reserva) |
+| Asunto | `PREFIJO-AAAAMMDD-E\|R-<nº reserva>-INICIALES-texto` | `COM-AGENCIA-AAAAMMDD-E\|R-texto` (sin nº de reserva; hasta el 31-01-2027 se acepta también sin `COM-`) |
 | Archivo | `archivo-reservas` → carpeta de la reserva | `archivo-comercial` → SharePoint COMERCIAL › CLIENTES › REGISTRO-GENERAL › Agencia |
 | Para quién | Operaciones | Toda la empresa |
 
 ## Qué hace
-- **Asignar agencia**, al redactar y al leer. Propone la agencia por el correo de los contactos (o su dominio) y permite buscarla por nombre comercial. Escribe el asunto `AGENCIA-AAAAMMDD-E|R-texto` con el nombre comercial del CRM.
+- **Asignar agencia**, al redactar y al leer. Propone la agencia por el correo de los contactos (o su dominio) y permite buscarla por nombre comercial. Escribe el asunto `COM-AGENCIA-AAAAMMDD-E|R-texto` con el nombre comercial del CRM.
 - En un correo ya recibido o enviado cambia el asunto con Graph. Propone R si viene de fuera y E si lo envió alguien de Eurolatina.
 - Si el asunto lleva un número de reserva tras E/R, avisa de que es un correo de Reservas y no deja ponerle un asunto comercial con el número (el archivador comercial lo ignoraría).
 

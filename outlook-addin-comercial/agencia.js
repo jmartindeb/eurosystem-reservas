@@ -2,7 +2,7 @@
  * Panel "Asignar agencia" del complemento de Outlook "Eurosystem Comercial" (COMERCIAL-MENSAJES).
  * Es un complemento aparte de "Eurosystem Reservas": los asuntos y los archivos de reservas son otros.
  *
- * Pone el asunto AGENCIA-AAAAMMDD-E|R-texto, donde AGENCIA es el nombre comercial de la agencia
+ * Pone el asunto COM-AGENCIA-AAAAMMDD-E|R-texto (COM = comercial), donde AGENCIA es el nombre comercial de la agencia
  * en el CRM. El archivador comercial guarda en SharePoint (COMERCIAL/CLIENTES/REGISTRO-GENERAL/<Agencia>)
  * los correos con ese asunto, recibidos o enviados; los demás se ignoran.
  *
@@ -25,6 +25,8 @@
   // Asunto de RESERVAS: tras E|R va el número de reserva (5 a 7 cifras). Ese correo es de Eurosystem Reservas
   // y el archivador comercial lo ignora (misma regla que es_asunto_reserva() en asunto.php).
   var NUM_RESERVA = /^(\d{5,7})(?!\d)/;
+  // Código de tipo al principio: COM = comercial, PRV = proveedores (otro proyecto). Reservas no lleva código.
+  var CODIGO = /^\s*(COM|PRV)\s*-\s*/i;
   var RESPUESTA = /^((?:\s*(?:RE|RV|FW|FWD|RES|ENC|TR|AW|WG)\s*:\s*)*)/i;
 
   var msal = null;
@@ -172,9 +174,12 @@
   function separarAsunto(asunto) {
     var resp = (asunto.match(RESPUESTA) || ["", ""])[1];
     var resto = asunto.slice(resp.length);
-    var m = resto.match(COMERCIAL);
-    if (m) { return { respuesta: resp, agencia: m[1].trim(), fecha: m[2], tipo: m[3].toUpperCase(), texto: (m[4] || "").trim() }; }
-    return { respuesta: resp, texto: resto.trim() };
+    var c = resto.match(CODIGO);
+    var codigo = c ? c[1].toUpperCase() : "";
+    var sinCodigo = c ? resto.slice(c[0].length) : resto;
+    var m = sinCodigo.match(COMERCIAL);
+    if (m) { return { respuesta: resp, codigo: codigo, agencia: m[1].trim(), fecha: m[2], tipo: m[3].toUpperCase(), texto: (m[4] || "").trim() }; }
+    return { respuesta: resp, codigo: "", texto: resto.trim() };
   }
 
   async function mostrarActual() {
@@ -189,6 +194,11 @@
     }
     if (!p.agencia) { caja.classList.add("oculto"); return; }
     caja.classList.remove("oculto");
+    if (p.codigo === "PRV") {
+      caja.textContent = "Este correo está marcado como de proveedores (PRV): no se archiva en Comercial. "
+        + "Si es comercial, elige la agencia y se cambiará a COM.";
+      return;
+    }
     try {
       var a = (await api("agencia?nombre=" + encodeURIComponent(p.agencia))).agencia;
       caja.textContent = "Este correo ya está asignado a " + a.nombre + ". Puedes cambiarla eligiendo otra.";
@@ -259,16 +269,35 @@
     var p = separarAsunto(asuntoActual);
     $("fecha").value = p.fecha || (lectura ? fechaCorreo() : hoy());
     $("tipo").value = p.tipo || tipoPorDefecto();
-    $("texto").value = p.texto;
+    $("texto").value = textoLibre(p.texto, elegida.nombre);
     mostrarFormulario(true);
     actualizarVista();
+  }
+
+  /**
+   * Texto libre sin repetir la estructura: quita prefijos AGENCIA-AAAAMMDD-E|R- anidados (p. ej. de un asunto
+   * comercial anterior), el nombre de la agencia al principio y cualquier fecha AAAAMMDD suelta, para que
+   * la fecha solo aparezca una vez, en su sitio.
+   */
+  function textoLibre(texto, nombre) {
+    var t = (texto || "").trim(), m, antes;
+    do {
+      antes = t;
+      t = t.replace(RESPUESTA, "").replace(CODIGO, "");
+      m = t.match(COMERCIAL);
+      if (m) { t = (m[4] || "").trim(); }
+      if (nombre && t.toUpperCase().indexOf(nombre.toUpperCase()) === 0) { t = t.slice(nombre.length); }
+      t = t.replace(/^[\s\-_]*(?:[ER]\s*-\s*)?/i, function (x) { return /[ER]/i.test(x) && /-/.test(x) ? "" : x.replace(/^[\s\-_]+/, ""); });
+    } while (t !== antes);
+    t = t.replace(/(^|[\s\-_\/(])20\d{6}(?=$|[\s\-_\/)])/g, "$1");
+    return t.replace(/\s*-\s*(?=-)/g, "").replace(/^[\s\-_]+|[\s\-_]+$/g, "").replace(/\s+/g, " ");
   }
 
   function componer() {
     var p = separarAsunto(asuntoActual);
     var limpio = function (s) { return s.replace(/\s+/g, " ").trim(); };
-    var texto = limpio($("texto").value);
-    return p.respuesta + [limpio(elegida.nombre), limpio($("fecha").value), $("tipo").value].join("-") + (texto ? "-" + texto : "");
+    var texto = textoLibre(limpio($("texto").value), elegida.nombre);
+    return p.respuesta + ["COM", limpio(elegida.nombre), limpio($("fecha").value), $("tipo").value].join("-") + (texto ? "-" + texto : "");
   }
 
   function actualizarVista() {
