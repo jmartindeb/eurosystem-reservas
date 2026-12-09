@@ -19,15 +19,14 @@ try {
     }
     $ultimo = (int)$ultimo;
 
-    // Se recorren todos los IDs nuevos; sólo se crea carpeta si el formato está en la lista.
+    // Se crea carpeta para TODOS los IDs nuevos, sea cual sea el formato (CTZ, RSV, CTZ/RSV, o sin
+    // formato todavía, que Eurosystem guarda como "0"). Decisión de Jorge, 2026-12-09.
     $st = $db->prepare('SELECT id_reserva, formato_reserva FROM reserva WHERE id_reserva > ? ORDER BY id_reserva LIMIT 200');
     $st->execute([$ultimo]);
     foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
         $id = (int)$r['id_reserva'];
-        if (in_array(strtoupper(trim((string)$r['formato_reserva'])), $c['formatos'], true)) {
-            $ruta = crear_carpeta_reserva($id);
-            logm("Carpeta lista: $ruta ({$r['formato_reserva']})");
-        }
+        $ruta = crear_carpeta_reserva($id);
+        logm("Carpeta lista: $ruta ({$r['formato_reserva']})");
         kv_set('ultimo_id_reserva', (string)$id);
     }
 } catch (Throwable $e) {
