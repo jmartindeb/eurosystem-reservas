@@ -8,19 +8,21 @@ require __DIR__ . '/lib.php';
 $lock = lock_or_exit('correos');
 $c = cfg();
 
-/** Nombre del .eml: "AAAAMMDD-HHMMSS asunto.eml" (o "HHMMSS asunto.eml" si el asunto ya trae fecha). Solo si en la carpeta ya hay un archivo con ese
+/** Nombre del .eml: "AAAAMMDD-HHMMSS-asunto.eml" (o "HHMMSS-asunto.eml" si el asunto ya trae fecha). Solo si en la carpeta ya hay un archivo con ese
  *  nombre (otro correo con la misma fecha y asunto) se añade el código corto " [xxxxxxxx]". */
 function nombre_archivo(array $m, string $carpeta): string {
-    $fecha = gmdate('Ymd-His', strtotime($m['receivedDateTime'] ?? $m['sentDateTime'] ?? 'now'));
+    // Hora de Ecuador (decisión de Jorge, 2026-12-09)
+    $fecha = (new DateTime('@' . strtotime($m['receivedDateTime'] ?? $m['sentDateTime'] ?? 'now')))
+        ->setTimezone(new DateTimeZone('America/Guayaquil'))->format('Ymd-His');
     $asunto = preg_replace('/[^\p{L}\p{N} ._-]+/u', '', (string)($m['subject'] ?? ''));
     $asunto = trim(mb_substr(preg_replace('/\s+/', ' ', $asunto), 0, 80));
     // Si el asunto ya lleva una fecha AAAAMMDD (p. ej. FRETUR-20261208-E-58029-...), delante va solo
     // la hora HHMMSS para no repetir la fecha (decisión de Jorge, 2026-12-09).
     if (preg_match('/(?<!\d)20\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?!\d)/', $asunto)) $fecha = substr($fecha, 9);
-    $nombre = "$fecha $asunto.eml";
+    $nombre = "$fecha-$asunto.eml";
     if (!existe_en_drive("$carpeta/$nombre")) return $nombre;
     $hash = substr(sha1($m['internetMessageId'] ?? $m['id']), 0, 8);
-    return "$fecha $asunto [$hash].eml";
+    return "$fecha-$asunto [$hash].eml";
 }
 
 function existe_en_drive(string $relPath): bool {
