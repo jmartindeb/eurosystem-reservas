@@ -95,11 +95,11 @@ class Correos extends CI_Controller
         if ($m && $correo !== '' && is_file($cfgFile)) {
             $c = include $cfgFile;
             $tok = $this->tokenGraph($c);
-            $u = rawurlencode($c['drive_user']);
+            $u = $this->driveBase($c);
             $item = !empty($m['item_id'])
                 ? "items/" . rawurlencode($m['item_id'])
                 : 'root:/' . implode('/', array_map('rawurlencode', explode('/', $m['archivo']))) . ':';
-            $f = $tok ? $this->graphGet($tok, "https://graph.microsoft.com/v1.0/users/$u/drive/$item?\$select=name,sharepointIds") : null;
+            $f = $tok ? $this->graphGet($tok, "https://graph.microsoft.com/v1.0/$u/$item?\$select=name,sharepointIds") : null;
             if (!$f && $tok && empty($m['item_id']) && !empty($m['msg_id']) && !empty($m['buzon'])) {
                 // Correo de la carga histórica (solo índice): se copia ahora a la carpeta de la reserva en OneDrive
                 $f = $this->subirDesdeBuzon($tok, $u, $m);
@@ -138,10 +138,10 @@ class Correos extends CI_Controller
         $ruta = implode('/', array_map('rawurlencode', explode('/', $m['archivo'])));
         $size = strlen($mime);
         if ($size <= 4 * 1024 * 1024) {
-            $r = $this->graphSend($tok, 'PUT', "https://graph.microsoft.com/v1.0/users/$u/drive/root:/$ruta:/content?@microsoft.graph.conflictBehavior=replace",
+            $r = $this->graphSend($tok, 'PUT', "https://graph.microsoft.com/v1.0/$u/root:/$ruta:/content?@microsoft.graph.conflictBehavior=replace",
                 $mime, 'application/octet-stream');
         } else {
-            $s = $this->graphSend($tok, 'POST', "https://graph.microsoft.com/v1.0/users/$u/drive/root:/$ruta:/createUploadSession",
+            $s = $this->graphSend($tok, 'POST', "https://graph.microsoft.com/v1.0/$u/root:/$ruta:/createUploadSession",
                 json_encode(array('item' => array('@microsoft.graph.conflictBehavior' => 'replace'))), 'application/json');
             if (empty($s['uploadUrl'])) return null;
             $r = null;
@@ -158,7 +158,13 @@ class Correos extends CI_Controller
             }
         }
         if (empty($r['id'])) return null;
-        return $this->graphGet($tok, "https://graph.microsoft.com/v1.0/users/$u/drive/items/" . rawurlencode($r['id']) . '?$select=name,sharepointIds');
+        return $this->graphGet($tok, "https://graph.microsoft.com/v1.0/$u/items/" . rawurlencode($r['id']) . '?$select=name,sharepointIds');
+    }
+
+    /** Drive de las reservas en Graph: biblioteca de SharePoint (drive_id en graph.php) o, si no, el OneDrive de drive_user. */
+    private function driveBase(array $c)
+    {
+        return !empty($c['drive_id']) ? 'drives/' . rawurlencode($c['drive_id']) : 'users/' . rawurlencode($c['drive_user']) . '/drive';
     }
 
     private function graphSend($tok, $metodo, $url, $cuerpo, $tipo)
@@ -186,7 +192,7 @@ class Correos extends CI_Controller
     /** Visor web de OneDrive (carpeta con el archivo): el enlace directo a un .msg/.eml lo descarga. */
     private function urlOneDrive($web)
     {
-        if (!preg_match('~^(https://[^/]+)(/personal/[^/]+)(/[^?#]*)~', $web, $p)) return $web;
+        if (!preg_match('~^(https://[^/]+)(/(?:personal|sites)/[^/]+)(/[^?#]*)~', $web, $p)) return $web;
         $ruta = rawurldecode($p[2] . $p[3]);
         return $p[1] . $p[2] . '/_layouts/15/onedrive.aspx?id=' . rawurlencode($ruta) . '&parent=' . rawurlencode(dirname($ruta));
     }
